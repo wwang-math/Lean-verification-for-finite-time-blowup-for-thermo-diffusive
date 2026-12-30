@@ -1,0 +1,2344 @@
+/-
+Copyright (c) 2026. All rights reserved.
+
+# Round 12 Track D (Part 9a): D2 Part 1 Sharp-`X²` Causal Rows C1, C2, C3
+
+Proves sharp `X²` causal integral bounds on `Icc s₀ s` at scale `calS = ambientS Ps Δs`
+for the first three Group C output-frozen defect rows (`C1, C2, C3`) using ONLY repaired /
+true literal hypotheses (`trajsourcev6_difference_final_statement`, `trajsourcev6_theorem_final_statement`,
+`Need.artificialv4_opnorm_kernel`, `filteredprepv6_columns_statement'`,
+`filteredprepv6_rawreserve_statement'`, `Need.central_row_bounds`, `Need.centralspacev4_Fa_rows`,
+`Need.interior_parts34`):
+- `sharpX_row_C1`: `((𝓛_t - 𝓛_s) W̄_t)` via `trajsourcev6_difference_final_statement` + `sharp_scale_dominance` (12),
+- `sharpX_row_C2`: `k̄_t (2 a_t F_t + 2 μ_t F_t^0 - 2 a_s F_s - 2 μ_s F_s^0)` via `Need.artificialv4_opnorm_kernel`
+  (`q = 1` on `nearSet`, `q = 0` on `farSet`), `prepared_row_sharpX_bound` (`c = 1, J' = 6`),
+  and `sharp_scale_dominance` (11, 13),
+- `sharpX_row_C3`: `∑_{i ∈ centralModes} (λ_{i,s} + a_s) ψ_{i,s}(R̄_t - k̄_t (F_t - F_s)) φ_{i,s}` via
+  `central_impulse_path_bound` (`q = 1, D = 1, J' = 6`) and `sharp_scale_dominance` (11, 13).
+-/
+import ThermoBlowup.FinD7
+import ThermoBlowup.DynVIIA11
+
+open Real Set Filter Topology MeasureTheory Metric
+open scoped ContDiff Real InnerProductSpace ComplexConjugate Pointwise
+
+namespace ThermoBlowup.Dyn.Final.D
+
+open ThermoBlowup ThermoBlowup.Dyn ThermoBlowup.Dyn.VIIA ThermoBlowup.Dyn.Final
+
+/-! ### 1. Sharp `X²` Row C1 (`((𝓛_t - 𝓛_s) W̄_t)`) -/
+
+set_option maxHeartbeats 1600000 in
+theorem sharpX_row_C1 {ν : ℝ} {wPin : ℝ → ℝ} {βmin : ℝ}
+    (PF : ProfileFamily ν wPin βmin) {ρ : ℕ} (C : CutsData) {χ : ℝ → ℝ}
+    (hDiff : trajsourcev6_difference_final_statement PF ρ C)
+    (hcols : filteredprepv6_columns_statement' PF C)
+    (hraw : filteredprepv6_rawreserve_statement' PF ρ C χ)
+    (hP34 : Need.interior_parts34 PF C)
+    (hν1 : 2 / 3 < ν) (hν2 : ν < 1) (hρ : 2 ≤ ρ) (hpν : pExp ρ < ν⁻¹) (hχ : IsPhysCutoff C.R χ)
+    (M₀ Ng Nδ Nn : PosPoly) (Cstar S0 Ccap H' : ℝ) (sp : SharpTubeParams)
+    (hCstar : 0 < Cstar) (hS0 : 4 ≤ S0) (hCcap : 0 < Ccap) (_hH' : 2 ≤ H') :
+    ∃ (N : PosPoly) (βstar : ℝ), βmin ≤ βstar ∧
+      ∀ (F₀ T₀ : ℝ → ℝ) (F T : ℝ → ℝ → ℝ) (τmax : ℝ) (y : ChartTraj) (s₀ s₁ : ℝ),
+        ChartCtx ν ρ F₀ T₀ τmax F T y s₀ s₁ →
+        ContDiff ℝ 1 F₀ → ContDiff ℝ 1 T₀ →
+        βstar ≤ y.β s₀ →
+        ChartGaugeH1' ν ρ C.Kminus C.Kplus M₀ Ng y s₀ s₁ →
+        RegionalHypH2 ν ρ C χ M₀ Nδ Nn Cstar S0 Ccap F T y s₀ s₁ →
+        ExactGaugeH3On PF ρ χ F T y (Icc s₀ s₁) s₀ s₁ →
+        SharpTube' PF ρ C χ M₀ sp F T y s₀ s₁ →
+        ∀ s ∈ Icc s₀ s₁, ∀ hβs : βmin ≤ y.β s,
+          let ys := y.state s
+          let as := ys.a ν
+          let Ps := ys.P ν
+          let μs := ys.mu ν
+          let Es := profEvalE ν (y.β s)
+          let fs := profF ν (y.β s)
+          let Δs := deltaScale M₀ ρ as (y.β s)
+          let calS := ambientS Ps Δs
+          let Ss := PF.five (y.β s) hβs
+          let Js := y.factorJ ν ρ s₀ s
+          let fC1 : ℝ → AugSpace as := fun t =>
+            if ht : βmin ≤ y.β t then
+              let at' := refA ν (y.β t)
+              let μt := refMu ν (y.β t)
+              let Et := profEvalE ν (y.β t)
+              let ft := profF ν (y.β t)
+              let barWu := fun z => (y.state t).filtWu PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+              let barWv := fun z => (y.state t).filtWv PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+              let dU := fun x => (at' - as) * dilOp barWu x + (μt - μs) * barWu x -
+                ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+              let dV := fun x => (at' - as) * dilOp barWv x +
+                ν⁻¹ * ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+              ((Js : ℝ) : ℂ) • Ss.splitKernel (s - t)
+                ((R10.toLpOU as (fun x => (dU x : ℂ)), R10.toLpOU as (fun x => (dV x : ℂ))), 0)
+            else 0
+          IntegrableOn fC1 (Icc s₀ s) ∧
+          IntegrableOn (fun t => ‖(fC1 t).1‖) (Icc s₀ s) ∧
+          (∫ t in Icc s₀ s, ‖(fC1 t).1‖) ≤ N.eval as * sharpCore ν ρ M₀ H' ys * sp.frakC as * calS := by
+  have hν : ν ∈ Icc (1 / 2 : ℝ) 1 := ⟨by linarith only [hν1], hν2.le⟩
+  let tp := sharpTubeToCoarseParams sp
+  obtain ⟨βct, _, _, hct⟩ := sharpTube_to_coarseTube PF C χ hρ hpν M₀ Ng sp
+  obtain ⟨Cv, βsp, hCv_pos, _, hsp⟩ := isSlowPathOnPow_exp PF.hν1 PF.hν2 hρ C.hKminus_pos C.hKmp M₀ Ng
+  let N_in : PosPoly := (posOneAdd.mul (tp.CZ.add tp.CD)).add (tp.CP.add tp.CD)
+  obtain ⟨K, σ_d, β_d, hK_pos, hσ_d, hβ_d_min, hdiff_q⟩ := hDiff hρ ((Ng.deg : ℝ) + 4) Cv M₀ N_in (by positivity) hCv_pos
+  obtain ⟨Nq0, hdiff0⟩ := hdiff_q 0
+  obtain ⟨βJ, _, hJ⟩ := factorJ_ratio_bounds PF.hν1 PF.hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng hσ_d
+  obtain ⟨βreg, _, _, hreg⟩ := interior_regularity_and_meas PF C hχ hP34 hcols hraw M₀ Ng Nδ Nn Cstar S0 Ccap tp hCstar hS0 hCcap
+  obtain ⟨_, βsh, _, _, hsh⟩ := sharp_scale_dominance hν1 hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨βEF, _, hEF⟩ := profEvalE_and_profF_global_upper
+  obtain ⟨βAs, hAs⟩ := ProfileC1.assemblev3_theorem canonColdFamily
+  obtain ⟨βp1, hp1⟩ := ProfileC1.refProfile_Icc_contDiffAt canonColdFamily
+  obtain ⟨βF, _, hF⟩ := refA_facts_eventually
+  obtain ⟨βC, hC⟩ := fixedCut_C1 canonColdFamily
+  have hlim_P : Tendsto (fun β => (4 * (1 + |innerC0| + max C.M K * (3 * refA ν β)) + 1) / refP ν β) atTop (𝓝 0) := by
+    have h1 := posPoly_refA_mul_exp_neg_tendsto_zero
+      (PosPoly.linear (4 * (1 + |innerC0|) + 2) (12 * max C.M K) (by positivity) (by positivity))
+      hν (show (0 : ℝ) < 1 / 2 by norm_num)
+    refine squeeze_zero' ?_ ?_ h1
+    · filter_upwards [eventually_ge_atTop (max βF 2)] with β hβ
+      have hFb := hF β (le_trans (le_max_left _ _) hβ) ν hν
+      have ha0 : 0 < refA ν β := by linarith only [hFb.1]
+      have hP0 : 0 < refP ν β := by linarith only [hFb.2.2.2.1]
+      have hMK : 0 ≤ max C.M K := le_max_of_le_right hK_pos.le
+      positivity
+    · filter_upwards [eventually_ge_atTop (max βF 2)] with β hβ
+      have hFb := hF β (le_trans (le_max_left _ _) hβ) ν hν
+      have ha0 : 0 < refA ν β := by linarith only [hFb.1]
+      have hP0 : 0 < refP ν β := by linarith only [hFb.2.2.2.1]
+      have h1' : (4 * (1 + |innerC0| + max C.M K * (3 * refA ν β)) + 1) / refP ν β ≤
+          (4 * (1 + |innerC0| + max C.M K * (3 * refA ν β)) + 1) * Real.exp (-(1 / 2 * refA ν β)) := by
+        rw [div_eq_mul_inv, Real.exp_neg]
+        refine mul_le_mul_of_nonneg_left (inv_anti₀ (Real.exp_pos _) ?_) ?_
+        · have heq : (1 / 2 : ℝ) * refA ν β = refA ν β / 2 := by ring
+          rw [heq]; exact hFb.2.2.2.2.2.2.1
+        · have : 0 ≤ max C.M K := le_max_of_le_right hK_pos.le; positivity
+      refine h1'.trans (mul_le_mul_of_nonneg_right ?_ (Real.exp_pos _).le)
+      simp only [PosPoly.eval_linear]; linarith only [abs_nonneg innerC0]
+  obtain ⟨βstrip, hβstrip⟩ := eventually_atTop.mp (hlim_P.eventually (gt_mem_nhds one_pos))
+  let κ : ℝ := (2 + 324 * K)⁻¹
+  have hκ_pos : 0 < κ := by dsimp only [κ]; positivity
+  have hκ_le1 : κ ≤ 1 := by dsimp only [κ]; rw [inv_le_one_iff₀]; right; linarith only [hK_pos]
+  let Nfin : PosPoly := (PosPoly.const ((2 + 324 * K) * (M₀.coeff 0)⁻¹) (by have := M₀.pos_zero; positivity)).mul Nq0
+  let βstar : ℝ := max (max (max (max βct βsp) β_d) (max (max βJ βreg) βsh))
+    (max (max βEF (max βAs βp1)) (max (max βF βC) (max βstrip 16)))
+  have hβstar_min : βmin ≤ βstar :=
+    hβ_d_min.trans ((le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _)))
+  refine ⟨Nfin, βstar, hβstar_min, fun F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀ hβ₀ hH1 hH2 hH3 hST s hs hβs => ?_⟩
+  have hβ_ge : ∀ t ∈ Icc s₀ s₁, βstar ≤ y.β t := fun t ht =>
+    hβ₀.trans (chartPathCtx_beta_ge_init hctx.toChartPathCtx hH1 ht)
+  have hβ_min : ∀ t ∈ Icc s₀ s₁, βmin ≤ y.β t := fun t ht => hβstar_min.trans (hβ_ge t ht)
+  have hTube : CoarseTube' PF ρ C χ M₀ tp F T y s₀ s₁ :=
+    hct y F T s₀ s₁ hctx.toChartPathCtx
+      ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 hST
+  let as := refA ν (y.β s); let Ps := refP ν (y.β s); let μs := refMu ν (y.β s)
+  let Es := profEvalE ν (y.β s); let fs := profF ν (y.β s)
+  let Δs := deltaScale M₀ ρ as (y.β s); let calS := ambientS Ps Δs
+  let Js := y.factorJ ν ρ s₀ s; let Ds := PF.coupled (y.β s) hβs; let Ss := PF.five (y.β s) hβs
+  have hFs := hF (y.β s) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs))))) ν hν
+  have has50 : 50000 ≤ as := hFs.1
+  have has1 : 1 ≤ as := by linarith only [has50]
+  have has0 : 0 < as := by linarith only [has50]
+  have hPs8 : 10 ^ 8 ≤ Ps := hFs.2.2.2.1
+  have hPs0 : 0 < Ps := by linarith only [hPs8]
+  have hβs0 : 0 < y.β s := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs))))]
+  have hΔs0 : 0 < Δs := mul_pos (PosPoly.eval_pos M₀ has0.le) (Real.rpow_pos_of_pos hβs0 _)
+  have hsh_s := hsh y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀))) hH1 s hs
+  have hcalS0 : 0 < calS := hsh_s.1
+  have hreg_all := hreg F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀
+    (fun t ht => (le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+    hH1 hH2 hH3 hTube
+  have hpath := hsp 0 y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1
+  have hJ_s := hJ y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 s hs
+  let Wu' : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then κ * (y.state t).filtWu PF ρ χ F T h x else 0 else 0
+  let Wv' : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then κ * (y.state t).filtWv PF ρ χ F T h x else 0 else 0
+  have hpos_m : Measurable (fun p : ℝ × ℝ => if 0 < p.2 then (1 : ℝ) else 0) :=
+    measurable_const.ite ((measurableSet_Ioi (a := (0 : ℝ))).preimage measurable_snd) measurable_const
+  have hWu'_m : Measurable (Function.uncurry Wu') := by
+    have heq : Function.uncurry Wu' = fun p : ℝ × ℝ =>
+        κ * ((if 0 < p.2 then (1 : ℝ) else 0) *
+          (if p.1 ∈ Icc s₀ s₁ then if h : βmin ≤ y.β p.1 then (y.state p.1).filtWu PF ρ χ F T h p.2 else 0 else 0)) := by
+      ext ⟨t, x⟩; by_cases htx : t ∈ Icc s₀ s₁ ∧ 0 < x
+      · simp only [Function.uncurry, Wu', ite_eq_left htx, ite_eq_left htx.1, ite_eq_left htx.2, one_mul]
+        split_ifs <;> ring
+      · by_cases hx : 0 < x
+        · have ht : t ∉ Icc s₀ s₁ := fun h => htx ⟨h, hx⟩
+          simp only [Function.uncurry, Wu', ite_eq_right htx, ite_eq_right ht, ite_eq_left hx, mul_zero]
+        · simp only [Function.uncurry, Wu', ite_eq_right htx, ite_eq_right hx, zero_mul, mul_zero]
+    rw [heq]; exact measurable_const.mul (hpos_m.mul hreg_all.hm_Wu)
+  have hWv'_m : Measurable (Function.uncurry Wv') := by
+    have heq : Function.uncurry Wv' = fun p : ℝ × ℝ =>
+        κ * ((if 0 < p.2 then (1 : ℝ) else 0) *
+          (if p.1 ∈ Icc s₀ s₁ then if h : βmin ≤ y.β p.1 then (y.state p.1).filtWv PF ρ χ F T h p.2 else 0 else 0)) := by
+      ext ⟨t, x⟩; by_cases htx : t ∈ Icc s₀ s₁ ∧ 0 < x
+      · simp only [Function.uncurry, Wv', ite_eq_left htx, ite_eq_left htx.1, ite_eq_left htx.2, one_mul]
+        split_ifs <;> ring
+      · by_cases hx : 0 < x
+        · have ht : t ∉ Icc s₀ s₁ := fun h => htx ⟨h, hx⟩
+          simp only [Function.uncurry, Wv', ite_eq_right htx, ite_eq_right ht, ite_eq_left hx, mul_zero]
+        · simp only [Function.uncurry, Wv', ite_eq_right htx, ite_eq_right hx, zero_mul, mul_zero]
+    rw [heq]; exact measurable_const.mul (hpos_m.mul hreg_all.hm_Wv)
+  have hDWu'_eq : ∀ t x, dilOp (Wu' t) x =
+      κ * (if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then dilOp ((y.state t).filtWu PF ρ χ F T h) x else 0 else 0) := fun t x => by
+    rcases lt_trichotomy x 0 with hxneg | rfl | hxpos
+    · have hnot : ¬ (t ∈ Icc s₀ s₁ ∧ 0 < x) := fun h => not_lt_of_gt hxneg h.2
+      rw [ite_eq_right hnot, mul_zero]
+      have hev : Wu' t =ᶠ[𝓝 x] fun _ => (0 : ℝ) :=
+        Filter.eventually_of_mem (Iio_mem_nhds hxneg) fun z hz => by
+          simp only [Wu', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < z => not_lt_of_gt (mem_Iio.mp hz) h.2)]
+      unfold dilOp; rw [hev.deriv_eq, deriv_const, mul_zero, neg_zero]
+    · simp only [dilOp, zero_mul, neg_zero, lt_self_iff_false, and_false, ↓reduceIte, mul_zero]
+    · by_cases ht : t ∈ Icc s₀ s₁
+      · have hβt := hβ_min t ht
+        rw [ite_eq_left (And.intro ht hxpos), dite_eq_left hβt]
+        have hev : Wu' t =ᶠ[𝓝 x] fun z => κ * (y.state t).filtWu PF ρ χ F T hβt z :=
+          Filter.eventually_of_mem (Ioi_mem_nhds hxpos) fun z hz => by
+            simp only [Wu', ite_eq_left (And.intro ht (mem_Ioi.mp hz)), dite_eq_left hβt]
+        unfold dilOp; rw [hev.deriv_eq, deriv_const_mul_field]; ring
+      · have hnot : ¬ (t ∈ Icc s₀ s₁ ∧ 0 < x) := fun h => ht h.1
+        rw [ite_eq_right hnot, mul_zero]
+        have hzero : Wu' t = fun _ => (0 : ℝ) := funext fun z => by simp only [Wu', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < z => ht h.1)]
+        unfold dilOp; rw [hzero, deriv_const, mul_zero, neg_zero]
+  have hDWv'_eq : ∀ t x, dilOp (Wv' t) x =
+      κ * (if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then dilOp ((y.state t).filtWv PF ρ χ F T h) x else 0 else 0) := fun t x => by
+    rcases lt_trichotomy x 0 with hxneg | rfl | hxpos
+    · have hnot : ¬ (t ∈ Icc s₀ s₁ ∧ 0 < x) := fun h => not_lt_of_gt hxneg h.2
+      rw [ite_eq_right hnot, mul_zero]
+      have hev : Wv' t =ᶠ[𝓝 x] fun _ => (0 : ℝ) :=
+        Filter.eventually_of_mem (Iio_mem_nhds hxneg) fun z hz => by
+          simp only [Wv', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < z => not_lt_of_gt (mem_Iio.mp hz) h.2)]
+      unfold dilOp; rw [hev.deriv_eq, deriv_const, mul_zero, neg_zero]
+    · simp only [dilOp, zero_mul, neg_zero, lt_self_iff_false, and_false, ↓reduceIte, mul_zero]
+    · by_cases ht : t ∈ Icc s₀ s₁
+      · have hβt := hβ_min t ht
+        rw [ite_eq_left (And.intro ht hxpos), dite_eq_left hβt]
+        have hev : Wv' t =ᶠ[𝓝 x] fun z => κ * (y.state t).filtWv PF ρ χ F T hβt z :=
+          Filter.eventually_of_mem (Ioi_mem_nhds hxpos) fun z hz => by
+            simp only [Wv', ite_eq_left (And.intro ht (mem_Ioi.mp hz)), dite_eq_left hβt]
+        unfold dilOp; rw [hev.deriv_eq, deriv_const_mul_field]; ring
+      · have hnot : ¬ (t ∈ Icc s₀ s₁ ∧ 0 < x) := fun h => ht h.1
+        rw [ite_eq_right hnot, mul_zero]
+        have hzero : Wv' t = fun _ => (0 : ℝ) := funext fun z => by simp only [Wv', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < z => ht h.1)]
+        unfold dilOp; rw [hzero, deriv_const, mul_zero, neg_zero]
+  have hDWu'_m : Measurable (Function.uncurry fun t => dilOp (Wu' t)) := by
+    have heq : (Function.uncurry fun t => dilOp (Wu' t)) = fun p : ℝ × ℝ =>
+        κ * (if p.1 ∈ Icc s₀ s₁ ∧ 0 < p.2 then if h : βmin ≤ y.β p.1 then dilOp ((y.state p.1).filtWu PF ρ χ F T h) p.2 else 0 else 0) := by
+      ext ⟨t, x⟩; exact hDWu'_eq t x
+    rw [heq]; exact measurable_const.mul hreg_all.hm_DWu
+  have hDWv'_m : Measurable (Function.uncurry fun t => dilOp (Wv' t)) := by
+    have heq : (Function.uncurry fun t => dilOp (Wv' t)) = fun p : ℝ × ℝ =>
+        κ * (if p.1 ∈ Icc s₀ s₁ ∧ 0 < p.2 then if h : βmin ≤ y.β p.1 then dilOp ((y.state p.1).filtWv PF ρ χ F T h) p.2 else 0 else 0) := by
+      ext ⟨t, x⟩; exact hDWv'_eq t x
+    rw [heq]; exact measurable_const.mul hreg_all.hm_DWv
+  have hW'_bds : ∀ t ∈ Icc s₀ s₁,
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let Et := profEvalE ν (y.β t)
+      let Δt := deltaScale M₀ ρ at' (y.β t); let DWu := dilOp (Wu' t); let DWv := dilOp (Wv' t)
+      stripSupFn Pt K (Wu' t) (Wv' t) + xNorm at' (fun x => √(Et x) * Wu' t x) ≤ N_in.eval at' * Δt ∧
+      (∀ x ≥ 0, |Wu' t x| + |Wv' t x| ≤ N_in.eval at' * Pt * Δt * (1 + x) ^ 2) ∧
+      IsPrepFinite Pt C.Jsp C.Kin (fun x => DWu x / (Pt * Δt)) (fun x => DWv x / (Pt * Δt)) ∧
+      prepFnNorm at' Pt C.H C.Jsp C.Kin (fun x => DWu x / (Pt * Δt)) (fun x => DWv x / (Pt * Δt)) ≤ N_in.eval at' ∧
+      (∀ x ≥ 0, |DWu x| + |DWv x| ≤ N_in.eval at' * Pt * Δt * (1 + x) ^ 4) := by
+    intro t ht
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let Et := profEvalE ν (y.β t)
+    let Δt := deltaScale M₀ ρ at' (y.β t)
+    have hFt := hF (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat50 : 50000 ≤ at' := hFt.1
+    have hat1 : 1 ≤ at' := by linarith only [hat50]
+    have hat0 : 0 < at' := by linarith only [hat50]
+    have hPt8 : 10 ^ 8 ≤ Pt := hFt.2.2.2.1
+    have hPt1 : 1 < Pt := by linarith only [hPt8]
+    have hPt0 : 0 < Pt := by linarith only [hPt8]
+    have hβt16 : 16 ≤ y.β t := (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))
+    have hβt0 : 0 < y.β t := by linarith only [hβt16]
+    have hΔt0 : 0 < Δt := mul_pos (PosPoly.eval_pos M₀ hat0.le) (Real.rpow_pos_of_pos hβt0 _)
+    have hlogP_le : Real.log Pt ≤ 2 * at' := by
+      have h1 : Pt ≤ Real.exp (2 * at') := by
+        have hβ_exp : y.β t ≤ Real.exp at' := by
+          have := Real.exp_le_exp.mpr hFt.2.2.1; rwa [Real.exp_log hβt0] at this
+        have h2a_exp : 2 * at' ≤ Real.exp at' := by
+          have h2 : (at' / 2 + 1) ^ 2 ≤ Real.exp (at' / 2) ^ 2 :=
+            pow_le_pow_left₀ (by linarith only [hat0]) (Real.add_one_le_exp (at' / 2)) 2
+          rw [← Real.exp_nat_mul] at h2
+          have h3 : (2 : ℕ) * (at' / 2) = at' := by push_cast; ring
+          rw [h3] at h2; nlinarith only [h2, hat50]
+        calc Pt ≤ 2 * y.β t * at' := hFt.2.2.2.2.2.1
+          _ = y.β t * (2 * at') := by ring
+          _ ≤ Real.exp at' * Real.exp at' := mul_le_mul hβ_exp h2a_exp (by positivity) (Real.exp_pos _).le
+          _ = Real.exp (2 * at') := by rw [← Real.exp_add]; congr 1; ring
+      have := Real.log_le_log hPt0 h1; rwa [Real.log_exp] at this
+    have hPM : 4 * (1 + |innerC0| + max C.M K * Real.log Pt) < Pt := by
+      have hstr := hβstrip (y.β t) ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))))
+      rw [div_lt_one hPt0] at hstr
+      have hlog_le3 : Real.log Pt ≤ 3 * at' := by linarith only [hlogP_le, hat0]
+      have hMK : 0 ≤ max C.M K := le_max_of_le_right hK_pos.le
+      nlinarith only [hstr, hlog_le3, hMK]
+    have hT := hTube t ht hβt
+    simp only [state_a_eq, state_P_eq] at hT
+    have hNin_eq : N_in.eval at' = (1 + at') * (tp.CZ.eval at' + tp.CD.eval at') + (tp.CP.eval at' + tp.CD.eval at') := by
+      dsimp only [N_in]; simp only [PosPoly.eval_add, PosPoly.eval_mul, eval_posOneAdd]
+    have hCZ_nn := tp.CZ.eval_nonneg hat0.le
+    have hCD_nn := tp.CD.eval_nonneg hat0.le
+    have hCP_nn := tp.CP.eval_nonneg hat0.le
+    have hcut_nn : 0 ≤ cutPoint C.Kin Pt := by
+      unfold cutPoint
+      have hlogP8 : 8 ≤ Real.log Pt := by
+        have h1' : Real.exp 8 ≤ Pt := by
+          have he3 : Real.exp 1 < 3 := by have := Real.exp_one_lt_d9; linarith only [this]
+          have := pow_lt_pow_left₀ he3 (Real.exp_pos 1).le (by norm_num : 8 ≠ 0)
+          rw [← Real.exp_nat_mul] at this; norm_num at this; linarith only [this, hPt8]
+        have := Real.log_le_log (Real.exp_pos 8) h1'; rwa [Real.log_exp] at this
+      have hKin1 : 1 ≤ C.Kin := by linarith only [C.hKf, C.hK0, C.hK01, C.hKin_gt_K1]
+      linarith only [div_nonneg (by nlinarith only [innerC0_bounds.2, hKin1, hlogP8] : 0 ≤ C.Kin * Real.log Pt - innerC0) hPt0.le]
+    have hDW_nn : ∀ x ≥ 0,
+        dilOp (Wu' t) x / (Pt * Δt) = κ * (dilOp ((y.state t).filtWu PF ρ χ F T hβt) x / (Pt * Δt)) ∧
+        dilOp (Wv' t) x / (Pt * Δt) = κ * (dilOp ((y.state t).filtWv PF ρ χ F T hβt) x / (Pt * Δt)) := fun x hx => by
+      rw [hDWu'_eq, hDWv'_eq]
+      rcases eq_or_lt_of_le hx with rfl | hxpos
+      · simp [dilOp]
+      · simp only [ite_eq_left (And.intro ht hxpos), dite_eq_left hβt]; constructor <;> ring
+    have hfin_DW : IsPrepFinite Pt C.Jsp C.Kin
+        (fun x => dilOp ((y.state t).filtWu PF ρ χ F T hβt) x / (Pt * Δt))
+        (fun x => dilOp ((y.state t).filtWv PF ρ χ F T hβt) x / (Pt * Δt)) := by
+      refine isPrepFinite_of_poly_bound (k := 4) hCD_nn (by norm_num; linarith only [C.hJsp]) hcut_nn fun x hx => ?_
+      rw [abs_div, abs_div, abs_of_pos (mul_pos hPt0 hΔt0), ← add_div]
+      exact (div_le_div_of_nonneg_right (hT.2.1 x hx) (mul_pos hPt0 hΔt0).le).trans_eq
+        (by field_simp [hPt0.ne', hΔt0.ne']; ring)
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · have hup := stripSup_upgrade_of_T1_T2 hat1 hPt1 C.hM_pos hK_pos hCZ_nn hCD_nn hΔt0.le hlogP_le hPM
+        ⟨(hreg_all.reg_W t ht hβt).1, (hreg_all.reg_W t ht hβt).2.1⟩ hT.2.1 hT.2.2.1
+      have hstrip_pos : ∀ x ∈ stripSet Pt K, 0 < x := fun x hx => by
+        have hK_le : K * Real.log Pt ≤ max C.M K * Real.log Pt :=
+          mul_le_mul_of_nonneg_right (le_max_right C.M K) (Real.log_pos hPt1).le
+        have h1 := (abs_le.mp hx.2).1
+        unfold etaCoord at h1
+        have hPx : -(K * Real.log Pt) - innerC0 ≤ Pt * (x - 1) := by linarith only [h1]
+        have hbd : -(Pt / 4) < Pt * (x - 1) := by
+          have := abs_le.mp (le_refl |innerC0|)
+          nlinarith only [hPM, hK_le, hPx, this.2]
+        nlinarith only [hbd, hPt0]
+      have hss_eq : stripSupFn Pt K (Wu' t) (Wv' t) =
+          κ * stripSupFn Pt K ((y.state t).filtWu PF ρ χ F T hβt) ((y.state t).filtWv PF ρ χ F T hβt) := by
+        unfold stripSupFn
+        have himg : ((fun x => max |Wu' t x| |Wv' t x|) '' stripSet Pt K) =
+            (fun z => κ * z) '' ((fun x => max |(y.state t).filtWu PF ρ χ F T hβt x| |(y.state t).filtWv PF ρ χ F T hβt x|) '' stripSet Pt K) := by
+          ext z; simp only [mem_image]; constructor
+          · rintro ⟨x, hx, rfl⟩
+            refine ⟨max |(y.state t).filtWu PF ρ χ F T hβt x| |(y.state t).filtWv PF ρ χ F T hβt x|, ⟨x, hx, rfl⟩, ?_⟩
+            simp only [Wu', Wv', ite_eq_left (And.intro ht (hstrip_pos x hx)), dite_eq_left hβt,
+              abs_mul, abs_of_pos hκ_pos, mul_max_of_nonneg _ _ hκ_pos.le]
+          · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+            refine ⟨x, hx, ?_⟩
+            simp only [Wu', Wv', ite_eq_left (And.intro ht (hstrip_pos x hx)), dite_eq_left hβt,
+              abs_mul, abs_of_pos hκ_pos, mul_max_of_nonneg _ _ hκ_pos.le]
+        have hsm_img : ((fun z => κ * z) '' ((fun x => max |(y.state t).filtWu PF ρ χ F T hβt x| |(y.state t).filtWv PF ρ χ F T hβt x|) '' stripSet Pt K)) =
+            κ • ((fun x => max |(y.state t).filtWu PF ρ χ F T hβt x| |(y.state t).filtWv PF ρ χ F T hβt x|) '' stripSet Pt K) := rfl
+        rw [himg, hsm_img, Real.sSup_smul_of_nonneg hκ_pos.le]; rfl
+      have hxn_eq : xNorm at' (fun x => √(Et x) * Wu' t x) =
+          κ * xNorm at' (fun x => √(Et x) * (y.state t).filtWu PF ρ χ F T hβt x) := by
+        unfold xNorm
+        have hcongr : Set.EqOn (fun x => (√(Et x) * Wu' t x) ^ 2 * gw at' x)
+            (fun x => κ ^ 2 * ((√(Et x) * (y.state t).filtWu PF ρ χ F T hβt x) ^ 2 * gw at' x)) (Ioi 0) := fun x hx => by
+          simp only [Wu', ite_eq_left (And.intro ht (mem_Ioi.mp hx)), dite_eq_left hβt]; ring
+        rw [setIntegral_congr_fun measurableSet_Ioi hcongr, integral_const_mul,
+          Real.sqrt_mul (sq_nonneg κ), Real.sqrt_sq hκ_pos.le]
+      rw [hss_eq, hxn_eq, ← mul_add]
+      have hmul := mul_le_mul_of_nonneg_left hup hκ_pos.le
+      have hcancel : κ * ((2 + 324 * K) * (1 + at') * (tp.CZ.eval at' + tp.CD.eval at') * Δt) =
+          (1 + at') * (tp.CZ.eval at' + tp.CD.eval at') * Δt := by
+        dsimp only [κ]; rw [← mul_assoc, ← mul_assoc, ← mul_assoc, inv_mul_cancel₀ (by positivity), one_mul]
+      rw [hcancel] at hmul; rw [hNin_eq]
+      have hnn : 0 ≤ (tp.CP.eval at' + tp.CD.eval at') * Δt := by positivity
+      linarith only [hmul, hnn]
+    · intro x hx
+      have hT3 := hT.2.2.2.1 x hx
+      have hW_le : |Wu' t x| + |Wv' t x| ≤ tp.CP.eval at' * Pt * Δt * (1 + x) ^ 2 := by
+        rcases eq_or_lt_of_le hx with rfl | hxpos
+        · simp only [Wu', Wv', lt_self_iff_false, and_false, ↓reduceIte, abs_zero, add_zero]; positivity
+        · simp only [Wu', Wv', ite_eq_left (And.intro ht hxpos), dite_eq_left hβt, abs_mul, abs_of_pos hκ_pos, ← mul_add]
+          have h1 : |(y.state t).filtWu PF ρ χ F T hβt x| + |(y.state t).filtWv PF ρ χ F T hβt x| ≤
+              tp.CP.eval at' * Pt * Δt * (1 + x) ^ 2 := by
+            linarith only [hT3, abs_nonneg ((y.state t).remRu PF ρ χ F T hβt x), abs_nonneg ((y.state t).remRv PF ρ χ F T hβt x)]
+          exact (mul_le_of_le_one_left (add_nonneg (abs_nonneg _) (abs_nonneg _)) hκ_le1).trans h1
+      rw [hNin_eq]
+      have hnn : 0 ≤ ((1 + at') * (tp.CZ.eval at' + tp.CD.eval at') + tp.CD.eval at') * Pt * Δt * (1 + x) ^ 2 := by positivity
+      linarith only [hW_le, hnn]
+    · exact isPrepFinite_congr_nonneg hcut_nn (fun x hx => ⟨(hDW_nn x hx).1.symm, (hDW_nn x hx).2.symm⟩)
+        (isPrepFinite_smul hcut_nn κ hfin_DW)
+    · rw [prepFnNorm_congr_nonneg hcut_nn hDW_nn]
+      have hsm : prepFnNorm at' Pt C.H C.Jsp C.Kin
+          (fun x => κ * (dilOp ((y.state t).filtWu PF ρ χ F T hβt) x / (Pt * Δt)))
+          (fun x => κ * (dilOp ((y.state t).filtWv PF ρ χ F T hβt) x / (Pt * Δt))) ≤
+          prepFnNorm at' Pt C.H C.Jsp C.Kin
+          (fun x => dilOp ((y.state t).filtWu PF ρ χ F T hβt) x / (Pt * Δt))
+          (fun x => dilOp ((y.state t).filtWv PF ρ χ F T hβt) x / (Pt * Δt)) :=
+        (prepFnNorm_smul_le (a := at') (H := C.H) (c := κ) hPt0.le hcut_nn hfin_DW).trans
+          (by rw [abs_of_pos hκ_pos]; exact mul_le_of_le_one_left (prepFnNorm_nonneg hPt0.le hcut_nn _ _) hκ_le1)
+      have hle := hsm.trans hT.1
+      rw [hNin_eq]
+      have hnn : 0 ≤ (1 + at') * (tp.CZ.eval at' + tp.CD.eval at') + tp.CP.eval at' := by positivity
+      linarith only [hle, hnn]
+    · intro x hx
+      rw [hDWu'_eq, hDWv'_eq]
+      have h1 : |κ * (if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then dilOp ((y.state t).filtWu PF ρ χ F T h) x else 0 else 0)| +
+          |κ * (if t ∈ Icc s₀ s₁ ∧ 0 < x then if h : βmin ≤ y.β t then dilOp ((y.state t).filtWv PF ρ χ F T h) x else 0 else 0)| ≤
+          tp.CD.eval at' * Pt * Δt * (1 + x) ^ 4 := by
+        rcases eq_or_lt_of_le hx with rfl | hxpos
+        · simp only [lt_self_iff_false, and_false, ↓reduceIte, mul_zero, abs_zero, add_zero]; positivity
+        · simp only [ite_eq_left (And.intro ht hxpos), dite_eq_left hβt, abs_mul, abs_of_pos hκ_pos, ← mul_add]
+          exact (mul_le_of_le_one_left (add_nonneg (abs_nonneg _) (abs_nonneg _)) hκ_le1).trans (hT.2.1 x hx)
+      rw [hNin_eq]
+      have hnn : 0 ≤ ((1 + at') * (tp.CZ.eval at' + tp.CD.eval at') + tp.CP.eval at') * Pt * Δt * (1 + x) ^ 4 := by positivity
+      linarith only [h1, hnn]
+  have hdiff_res := hdiff0 s₀ s₁ y.β Wu' Wv' hctx.s₀_lt_s₁ hctx.cont_β
+    (fun t ht => (le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht))))
+    (fun t ht => ⟨(hpath.2.2.2.1 t ht).1, (hpath.2.2.2.1 t ht).2⟩)
+    hWu'_m hWv'_m hDWu'_m hDWv'_m hW'_bds s hs hβs
+  simp only [pow_zero, one_mul, zero_add, pow_one] at hdiff_res
+  let outOf : ℝ → AugSpace as := fun t =>
+    let at' := refA ν (y.β t); let μt := refMu ν (y.β t); let Et := profEvalE ν (y.β t); let ft := profF ν (y.β t)
+    let dU := fun x => (at' - as) * dilOp (Wu' t) x + (μt - μs) * Wu' t x -
+      ((Et x - Es x) * Wu' t x + (Et x * ft x - Es x * fs x) * Wv' t x)
+    let dV := fun x => (at' - as) * dilOp (Wv' t) x +
+      ν⁻¹ * ((Et x - Es x) * Wu' t x + (Et x * ft x - Es x * fs x) * Wv' t x)
+    Ss.splitKernel (s - t) ((R10.toLpOU as (fun x => (dU x : ℂ)), R10.toLpOU as (fun x => (dV x : ℂ))), 0)
+  have hceps : ContinuousOn (fun t => (y.state t).eps ν ρ) (Icc s₀ s₁) := by
+    refine chartPathCtx_continuousOn_eps hctx.toChartPathCtx (fun β hβ' => ?_) (fun t ht =>
+      (le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))))
+    obtain ⟨_, _, _, _, da, _, _, _, _, dμ, _, _, _⟩ := hC β hβ' ν hν
+    exact ⟨da.continuousAt, dμ.continuousAt⟩
+  have hcJ : ContinuousOn (fun t => y.factorJ ν ρ s₀ t) (Icc s₀ s₁) := fun t ht =>
+    (chartPathCtx_hasDerivWithinAt_factorJ hctx.s₀_lt_s₁ hceps ht).continuousWithinAt
+  have hca : ContinuousOn (fun t => refA ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    obtain ⟨_, _, _, _, da, _, _, _, _, _, _, _, _⟩ :=
+      hC (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    exact da.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  have hcμ : ContinuousOn (fun t => refMu ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    obtain ⟨_, _, _, _, _, _, _, _, _, dμ, _, _, _⟩ :=
+      hC (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    exact dμ.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  have hcP : ContinuousOn (fun t => refP ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    obtain ⟨_, hPd, _⟩ := (hF (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν).2.2.2.2.2.2.2.2.2.2
+    exact hPd.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  have hβ_As : ∀ t ∈ Icc s₀ s₁, βAs ≤ y.β t := fun t ht =>
+    (le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))
+  have hβ_p1 : ∀ t ∈ Icc s₀ s₁, βp1 ≤ y.β t := fun t ht =>
+    (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))
+  have hβ_EF : ∀ t ∈ Icc s₀ s₁, βEF ≤ y.β t := fun t ht =>
+    (le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))
+  have hc_profFW : ContinuousOn (Function.uncurry fun t x => profF ν (y.β t) x) (Icc s₀ s₁ ×ˢ univ) ∧
+      ContinuousOn (Function.uncurry fun t x => profW ν (y.β t) x) (Icc s₀ s₁ ×ˢ univ) := by
+    constructor
+    · intro ⟨t₀, x₀⟩ hp
+      have ht₀ : t₀ ∈ Icc s₀ s₁ := hp.1
+      let X : ℝ := |x₀| + 1
+      have hX0 : 0 ≤ X := by positivity
+      have hbcf_c : ContinuousAt (ProfileC1.refFBcfIcc canonK canonK' ν X) (y.β t₀) :=
+        (hp1 (y.β t₀) (hβ_p1 t₀ ht₀) ν hν X hX0).1.continuousAt
+      have hbcf_t : ContinuousWithinAt (fun t => ProfileC1.refFBcfIcc canonK canonK' ν X (y.β t)) (Icc s₀ s₁) t₀ :=
+        hbcf_c.comp_continuousWithinAt (hctx.cont_β t₀ ht₀)
+      have hAs0 := (hAs ν hν).2.2.2.2.2.2.2 (y.β t₀) (hβ_As t₀ ht₀)
+      have hFx_c : Continuous (fun x : ℝ => profF ν (y.β t₀) x) :=
+        continuousOn_univ.mp (hAs0.2.2.2.2.2.2.1.1.continuousOn.comp continuous_abs.continuousOn fun _ _ => mem_Ici.mpr (abs_nonneg _))
+      rw [Metric.continuousWithinAt_iff] at hbcf_t ⊢
+      intro ε hε
+      obtain ⟨δ₁, hδ₁, h1⟩ := hbcf_t (ε / 2) (half_pos hε)
+      obtain ⟨δ₂, hδ₂, h2⟩ := Metric.continuousAt_iff.mp hFx_c.continuousAt (ε / 2) (half_pos hε)
+      refine ⟨min (min δ₁ δ₂) 1, lt_min (lt_min hδ₁ hδ₂) one_pos, fun ⟨t, x⟩ htx hdist => ?_⟩
+      have hdt : dist t t₀ < δ₁ := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hdist ((min_le_left _ _).trans (min_le_left _ _)))
+      have hdx2 : dist x x₀ < δ₂ := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hdist ((min_le_left _ _).trans (min_le_right _ _)))
+      have hdx1 : dist x x₀ < 1 := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hdist (min_le_right _ _))
+      have hxX : |x| ∈ Icc (0 : ℝ) X := ⟨abs_nonneg x, by
+        rw [Real.dist_eq] at hdx1; linarith only [abs_sub_abs_le_abs_sub x x₀, hdx1]⟩
+      have hAs_t := (hAs ν hν).2.2.2.2.2.2.2 (y.β t) (hβ_As t htx.1)
+      have hcFt : ContinuousOn (ProfileC1.refF canonK canonK' ν (y.β t)) (Icc 0 X) :=
+        hAs_t.2.2.2.2.2.2.1.1.continuousOn.mono fun _ hz => hz.1
+      have hcF0 : ContinuousOn (ProfileC1.refF canonK canonK' ν (y.β t₀)) (Icc 0 X) :=
+        hAs0.2.2.2.2.2.2.1.1.continuousOn.mono fun _ hz => hz.1
+      have heval_t : ProfileC1.refFBcfIcc canonK canonK' ν X (y.β t) ⟨|x|, hxX⟩ = profF ν (y.β t) x := by
+        unfold ProfileC1.refFBcfIcc; rw [dite_eq_left hcFt]; rfl
+      have heval_0 : ProfileC1.refFBcfIcc canonK canonK' ν X (y.β t₀) ⟨|x|, hxX⟩ = profF ν (y.β t₀) x := by
+        unfold ProfileC1.refFBcfIcc; rw [dite_eq_left hcF0]; rfl
+      have hA : dist (profF ν (y.β t) x) (profF ν (y.β t₀) x) < ε / 2 := by
+        rw [← heval_t, ← heval_0]
+        exact (BoundedContinuousFunction.dist_coe_le_dist ⟨|x|, hxX⟩).trans_lt (h1 htx.1 hdt)
+      dsimp only [Function.uncurry]
+      exact (dist_triangle _ (profF ν (y.β t₀) x) _).trans_lt (by linarith only [hA, h2 hdx2])
+    · intro ⟨t₀, x₀⟩ hp
+      have ht₀ : t₀ ∈ Icc s₀ s₁ := hp.1
+      let X : ℝ := |x₀| + 1
+      have hX0 : 0 ≤ X := by positivity
+      have hbcf_c : ContinuousAt (ProfileC1.refWBcfIcc canonK canonK' ν X) (y.β t₀) :=
+        (hp1 (y.β t₀) (hβ_p1 t₀ ht₀) ν hν X hX0).2.2.1.continuousAt
+      have hbcf_t : ContinuousWithinAt (fun t => ProfileC1.refWBcfIcc canonK canonK' ν X (y.β t)) (Icc s₀ s₁) t₀ :=
+        hbcf_c.comp_continuousWithinAt (hctx.cont_β t₀ ht₀)
+      have hAs0 := (hAs ν hν).2.2.2.2.2.2.2 (y.β t₀) (hβ_As t₀ ht₀)
+      have hWx_c : Continuous (fun x : ℝ => profW ν (y.β t₀) x) :=
+        continuousOn_univ.mp (hAs0.2.2.2.2.2.2.1.2.continuousOn.comp continuous_abs.continuousOn fun _ _ => mem_Ici.mpr (abs_nonneg _))
+      rw [Metric.continuousWithinAt_iff] at hbcf_t ⊢
+      intro ε hε
+      obtain ⟨δ₁, hδ₁, h1⟩ := hbcf_t (ε / 2) (half_pos hε)
+      obtain ⟨δ₂, hδ₂, h2⟩ := Metric.continuousAt_iff.mp hWx_c.continuousAt (ε / 2) (half_pos hε)
+      refine ⟨min (min δ₁ δ₂) 1, lt_min (lt_min hδ₁ hδ₂) one_pos, fun ⟨t, x⟩ htx hdist => ?_⟩
+      have hdt : dist t t₀ < δ₁ := lt_of_le_of_lt (le_max_left _ _) (lt_of_lt_of_le hdist ((min_le_left _ _).trans (min_le_left _ _)))
+      have hdx2 : dist x x₀ < δ₂ := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hdist ((min_le_left _ _).trans (min_le_right _ _)))
+      have hdx1 : dist x x₀ < 1 := lt_of_le_of_lt (le_max_right _ _) (lt_of_lt_of_le hdist (min_le_right _ _))
+      have hxX : |x| ∈ Icc (0 : ℝ) X := ⟨abs_nonneg x, by
+        rw [Real.dist_eq] at hdx1; linarith only [abs_sub_abs_le_abs_sub x x₀, hdx1]⟩
+      have hAs_t := (hAs ν hν).2.2.2.2.2.2.2 (y.β t) (hβ_As t htx.1)
+      have hcWt : ContinuousOn (ProfileC1.refW canonK canonK' ν (y.β t)) (Icc 0 X) :=
+        hAs_t.2.2.2.2.2.2.1.2.continuousOn.mono fun _ hz => hz.1
+      have hcW0 : ContinuousOn (ProfileC1.refW canonK canonK' ν (y.β t₀)) (Icc 0 X) :=
+        hAs0.2.2.2.2.2.2.1.2.continuousOn.mono fun _ hz => hz.1
+      have heval_t : ProfileC1.refWBcfIcc canonK canonK' ν X (y.β t) ⟨|x|, hxX⟩ = profW ν (y.β t) x := by
+        unfold ProfileC1.refWBcfIcc; rw [dite_eq_left hcWt]; rfl
+      have heval_0 : ProfileC1.refWBcfIcc canonK canonK' ν X (y.β t₀) ⟨|x|, hxX⟩ = profW ν (y.β t₀) x := by
+        unfold ProfileC1.refWBcfIcc; rw [dite_eq_left hcW0]; rfl
+      have hA : dist (profW ν (y.β t) x) (profW ν (y.β t₀) x) < ε / 2 := by
+        rw [← heval_t, ← heval_0]
+        exact (BoundedContinuousFunction.dist_coe_le_dist ⟨|x|, hxX⟩).trans_lt (h1 htx.1 hdt)
+      dsimp only [Function.uncurry]
+      exact (dist_triangle _ (profW ν (y.β t₀) x) _).trans_lt (by linarith only [hA, h2 hdx2])
+  have hm_ind1 : ∀ (g : ℝ → ℝ), ContinuousOn g (Icc s₀ s₁) → Measurable (fun t => if t ∈ Icc s₀ s₁ then g t else 0) := fun g hg => by
+    have h1 : Measurable ((Icc s₀ s₁).piecewise g (fun _ => 0)) :=
+      hg.measurable_piecewise continuousOn_const measurableSet_Icc
+    have heq : (Icc s₀ s₁).piecewise g (fun _ => 0) = fun t => if t ∈ Icc s₀ s₁ then g t else 0 := by
+      ext t; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Set.piecewise_eq_of_mem _ _ _ ht, ite_eq_left ht]
+      · simp only [Set.piecewise_eq_of_notMem _ _ _ ht, ite_eq_right ht]
+    exact heq ▸ h1
+  have hjm_cont : ∀ G : ℝ → ℝ → ℝ, ContinuousOn (Function.uncurry G) (Icc s₀ s₁ ×ˢ univ) →
+      Measurable (Function.uncurry fun t x => if t ∈ Icc s₀ s₁ then G t x else 0) := fun G hG => by
+    have h1 : Measurable ((Icc s₀ s₁ ×ˢ (univ : Set ℝ)).piecewise (Function.uncurry G) (fun _ => 0)) :=
+      hG.measurable_piecewise continuousOn_const (measurableSet_Icc.prod MeasurableSet.univ)
+    have heq : (Icc s₀ s₁ ×ˢ (univ : Set ℝ)).piecewise (Function.uncurry G) (fun _ => 0) =
+        Function.uncurry fun t x => if t ∈ Icc s₀ s₁ then G t x else 0 := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · have htx : (t, x) ∈ Icc s₀ s₁ ×ˢ (univ : Set ℝ) := ⟨ht, mem_univ x⟩
+        simp only [Set.piecewise_eq_of_mem _ _ _ htx, Function.uncurry, ite_eq_left ht]
+      · have htx : (t, x) ∉ Icc s₀ s₁ ×ˢ (univ : Set ℝ) := fun h => ht h.1
+        simp only [Set.piecewise_eq_of_notMem _ _ _ htx, Function.uncurry, ite_eq_right ht]
+    exact heq ▸ h1
+  have hc_Et : ContinuousOn (Function.uncurry fun t x => profEvalE ν (y.β t) x) (Icc s₀ s₁ ×ˢ univ) :=
+    Real.continuous_exp.comp_continuousOn hc_profFW.2
+  have hm_Et := hjm_cont _ hc_Et
+  have hm_ft := hjm_cont _ hc_profFW.1
+  have hEs_c : Continuous Es :=
+    Real.continuous_exp.comp (continuousOn_univ.mp
+      (((hAs ν hν).2.2.2.2.2.2.2 (y.β s) (hβ_As s hs)).2.2.2.2.2.2.1.2.continuousOn.comp
+        continuous_abs.continuousOn fun _ _ => mem_Ici.mpr (abs_nonneg _)))
+  have hfs_c : Continuous fs :=
+    continuousOn_univ.mp
+      (((hAs ν hν).2.2.2.2.2.2.2 (y.β s) (hβ_As s hs)).2.2.2.2.2.2.1.1.continuousOn.comp
+        continuous_abs.continuousOn fun _ _ => mem_Ici.mpr (abs_nonneg _))
+  have hm_a_sub : Measurable (fun t => if t ∈ Icc s₀ s₁ then refA ν (y.β t) - as else 0) :=
+    hm_ind1 _ (hca.sub continuousOn_const)
+  have hm_μ_sub : Measurable (fun t => if t ∈ Icc s₀ s₁ then refMu ν (y.β t) - μs else 0) :=
+    hm_ind1 _ (hcμ.sub continuousOn_const)
+  let dUm : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then
+      (refA ν (y.β t) - as) * dilOp (Wu' t) x + (refMu ν (y.β t) - μs) * Wu' t x -
+        ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)
+    else 0
+  let dVm : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then
+      (refA ν (y.β t) - as) * dilOp (Wv' t) x +
+        ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)
+    else 0
+  have hdUm_m : Measurable (Function.uncurry dUm) := by
+    have heq : Function.uncurry dUm = fun p : ℝ × ℝ =>
+        (if p.1 ∈ Icc s₀ s₁ then refA ν (y.β p.1) - as else 0) * dilOp (Wu' p.1) p.2 +
+        (if p.1 ∈ Icc s₀ s₁ then refMu ν (y.β p.1) - μs else 0) * Wu' p.1 p.2 -
+        (((if p.1 ∈ Icc s₀ s₁ then profEvalE ν (y.β p.1) p.2 else 0) - Es p.2) * Wu' p.1 p.2 +
+         ((if p.1 ∈ Icc s₀ s₁ then profEvalE ν (y.β p.1) p.2 else 0) *
+          (if p.1 ∈ Icc s₀ s₁ then profF ν (y.β p.1) p.2 else 0) - Es p.2 * fs p.2) * Wv' p.1 p.2) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, dUm, ite_eq_left ht]
+      · have hWu0 : Wu' t x = 0 := by simp only [Wu', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1)]
+        have hWv0 : Wv' t x = 0 := by simp only [Wv', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1)]
+        have hDWu0 : dilOp (Wu' t) x = 0 := by
+          rw [hDWu'_eq, ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1), mul_zero]
+        simp only [Function.uncurry, dUm, ite_eq_right ht, hWu0, hWv0, hDWu0, mul_zero, add_zero, sub_zero]
+    rw [heq]
+    exact ((hm_a_sub.comp measurable_fst).mul hDWu'_m).add ((hm_μ_sub.comp measurable_fst).mul hWu'_m) |>.sub
+      (((hm_Et.sub (hEs_c.measurable.comp measurable_snd)).mul hWu'_m).add
+        (((hm_Et.mul hm_ft).sub ((hEs_c.mul hfs_c).measurable.comp measurable_snd)).mul hWv'_m))
+  have hdVm_m : Measurable (Function.uncurry dVm) := by
+    have heq : Function.uncurry dVm = fun p : ℝ × ℝ =>
+        (if p.1 ∈ Icc s₀ s₁ then refA ν (y.β p.1) - as else 0) * dilOp (Wv' p.1) p.2 +
+        ν⁻¹ * (((if p.1 ∈ Icc s₀ s₁ then profEvalE ν (y.β p.1) p.2 else 0) - Es p.2) * Wu' p.1 p.2 +
+         ((if p.1 ∈ Icc s₀ s₁ then profEvalE ν (y.β p.1) p.2 else 0) *
+          (if p.1 ∈ Icc s₀ s₁ then profF ν (y.β p.1) p.2 else 0) - Es p.2 * fs p.2) * Wv' p.1 p.2) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, dVm, ite_eq_left ht]
+      · have hWu0 : Wu' t x = 0 := by simp only [Wu', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1)]
+        have hWv0 : Wv' t x = 0 := by simp only [Wv', ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1)]
+        have hDWv0 : dilOp (Wv' t) x = 0 := by
+          rw [hDWv'_eq, ite_eq_right (fun h : t ∈ Icc s₀ s₁ ∧ 0 < x => ht h.1), mul_zero]
+        simp only [Function.uncurry, dVm, ite_eq_right ht, hWu0, hWv0, hDWv0, mul_zero, add_zero]
+    rw [heq]
+    exact ((hm_a_sub.comp measurable_fst).mul hDWv'_m).add
+      (measurable_const.mul (((hm_Et.sub (hEs_c.measurable.comp measurable_snd)).mul hWu'_m).add
+        (((hm_Et.mul hm_ft).sub ((hEs_c.mul hfs_c).measurable.comp measurable_snd)).mul hWv'_m)))
+  have hcΔ : ContinuousOn (fun t => deltaScale M₀ ρ (refA ν (y.β t)) (y.β t)) (Icc s₀ s₁) := by
+    unfold deltaScale
+    exact (M₀.continuous_eval.comp_continuousOn hca).mul
+      (hctx.cont_β.rpow_const fun t ht => Or.inl (lt_trans zero_lt_one (hctx.β_gt_one t ht)).ne')
+  have hEF_s := hEF ν hν (y.β s) (hβ_EF s hs)
+  have hcont_env : ContinuousOn (fun t =>
+      ((|refA ν (y.β t) - as| + |refMu ν (y.β t) - μs| +
+        (1 + ν⁻¹) * (Real.exp 10 * refP ν (y.β t) ^ 2 + Real.exp 10 * Ps ^ 2 +
+          Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s))) *
+        (N_in.eval (refA ν (y.β t)) * refP ν (y.β t) * deltaScale M₀ ρ (refA ν (y.β t)) (y.β t)))) (Icc s₀ s₁) :=
+    (((((hca.sub continuousOn_const).abs.add (hcμ.sub continuousOn_const).abs).add
+      (continuousOn_const.mul ((((continuousOn_const.mul (hcP.pow 2)).add continuousOn_const).add
+        ((continuousOn_const.mul (hcP.pow 2)).mul (continuousOn_const.mul hctx.cont_β))).add continuousOn_const)))).mul
+      (((N_in.continuous_eval.comp_continuousOn hca).mul hcP).mul hcΔ))
+  obtain ⟨M_env, hM_env⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont_env
+  have hd_env : ∀ t ∈ Icc s₀ s₁, ∀ x ≥ 0, |dUm t x| + |dVm t x| ≤ (max 0 M_env) * (1 + x) ^ 4 := fun t ht x hx => by
+    have hEF_t := hEF ν hν (y.β t) (hβ_EF t ht)
+    have hW_t := hW'_bds t ht
+    have hFt := hF (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat0 : 0 < refA ν (y.β t) := by linarith only [hFt.1]
+    have hPt0 : 0 < refP ν (y.β t) := by linarith only [hFt.2.2.2.1]
+    have hβt0 : 0 < y.β t := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))]
+    have hΔt0 : 0 < deltaScale M₀ ρ (refA ν (y.β t)) (y.β t) :=
+      mul_pos (PosPoly.eval_pos M₀ hat0.le) (Real.rpow_pos_of_pos hβt0 _)
+    have h1x : 1 ≤ 1 + x := by linarith only [hx]
+    have h1x_24 : (1 + x) ^ 2 ≤ (1 + x) ^ 4 := pow_le_pow_right₀ h1x (by norm_num)
+    have h1x_34 : (1 + x) ^ 3 ≤ (1 + x) ^ 4 := pow_le_pow_right₀ h1x (by norm_num)
+    have hEt_le : |profEvalE ν (y.β t) x - Es x| ≤ Real.exp 10 * refP ν (y.β t) ^ 2 + Real.exp 10 * Ps ^ 2 := by
+      have := abs_sub (profEvalE ν (y.β t) x) (Es x)
+      rw [abs_of_pos (hEF_t.1 x hx).1, abs_of_pos (hEF_s.1 x hx).1] at this
+      linarith only [this, (hEF_t.1 x hx).2, (hEF_s.1 x hx).2]
+    have hEft_le : |profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x| ≤
+        (Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s)) * (1 + x) := by
+      have h1 := abs_sub (profEvalE ν (y.β t) x * profF ν (y.β t) x) (Es x * fs x)
+      rw [abs_of_pos (mul_pos (hEF_t.1 x hx).1 (hEF_t.2 x hx).1), abs_of_pos (mul_pos (hEF_s.1 x hx).1 (hEF_s.2 x hx).1)] at h1
+      have h2 := mul_le_mul (hEF_t.1 x hx).2 (hEF_t.2 x hx).2 (hEF_t.2 x hx).1.le (by positivity)
+      have h3 := mul_le_mul (hEF_s.1 x hx).2 (hEF_s.2 x hx).2 (hEF_s.2 x hx).1.le (by positivity)
+      linarith only [h1, h2, h3]
+    let B := N_in.eval (refA ν (y.β t)) * refP ν (y.β t) * deltaScale M₀ ρ (refA ν (y.β t)) (y.β t)
+    have hB_nn : 0 ≤ B := by dsimp only [B]; have := N_in.eval_nonneg hat0.le; positivity
+    have hW_pt : |Wu' t x| + |Wv' t x| ≤ B * (1 + x) ^ 2 := hW_t.2.1 x hx
+    have hDW_pt : |dilOp (Wu' t) x| + |dilOp (Wv' t) x| ≤ B * (1 + x) ^ 4 := hW_t.2.2.2.2 x hx
+    let react : ℝ := (profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x
+    have hreact_le : |react| ≤ (Real.exp 10 * refP ν (y.β t) ^ 2 + Real.exp 10 * Ps ^ 2 +
+        Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s)) * B * (1 + x) ^ 4 := by
+      have htri := abs_add_le ((profEvalE ν (y.β t) x - Es x) * Wu' t x)
+        ((profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)
+      rw [abs_mul, abs_mul] at htri
+      have hWu_le : |Wu' t x| ≤ B * (1 + x) ^ 4 :=
+        (by linarith only [hW_pt, abs_nonneg (Wv' t x)] : |Wu' t x| ≤ B * (1 + x) ^ 2).trans
+          (mul_le_mul_of_nonneg_left h1x_24 hB_nn)
+      have hWv_le : |Wv' t x| ≤ B * (1 + x) ^ 2 := by linarith only [hW_pt, abs_nonneg (Wu' t x)]
+      have h1 := mul_le_mul hEt_le hWu_le (abs_nonneg (Wu' t x)) (by positivity)
+      have h2 := mul_le_mul hEft_le hWv_le (abs_nonneg (Wv' t x)) (by positivity)
+      have h2' : (Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s)) * (1 + x) *
+          (B * (1 + x) ^ 2) ≤
+          (Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s)) * B * (1 + x) ^ 4 := by
+        have hrew : (1 + x) * (B * (1 + x) ^ 2) = B * (1 + x) ^ 3 := by ring
+        rw [mul_assoc, hrew, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_left h1x_34 (by positivity)
+      linarith only [htri, h1, h2, h2']
+    have hdU_le : |dUm t x| ≤ |refA ν (y.β t) - as| * |dilOp (Wu' t) x| + |refMu ν (y.β t) - μs| * |Wu' t x| + |react| := by
+      dsimp only [dUm]; rw [ite_eq_left ht]
+      have h1 := abs_sub ((refA ν (y.β t) - as) * dilOp (Wu' t) x + (refMu ν (y.β t) - μs) * Wu' t x) react
+      have h2 := abs_add_le ((refA ν (y.β t) - as) * dilOp (Wu' t) x) ((refMu ν (y.β t) - μs) * Wu' t x)
+      rw [abs_mul, abs_mul] at h2; linarith only [h1, h2]
+    have hdV_le : |dVm t x| ≤ |refA ν (y.β t) - as| * |dilOp (Wv' t) x| + ν⁻¹ * |react| := by
+      dsimp only [dVm]; rw [ite_eq_left ht]
+      have h1 := abs_add_le ((refA ν (y.β t) - as) * dilOp (Wv' t) x) (ν⁻¹ * react)
+      have hν0 : 0 < ν := by linarith only [PF.hν1]
+      rw [abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hν0)] at h1; exact h1
+    have hM_t : (|refA ν (y.β t) - as| + |refMu ν (y.β t) - μs| +
+        (1 + ν⁻¹) * (Real.exp 10 * refP ν (y.β t) ^ 2 + Real.exp 10 * Ps ^ 2 +
+          Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s))) * B ≤ max 0 M_env := by
+      have h1 := hM_env t ht; rw [Real.norm_eq_abs] at h1
+      exact ((le_abs_self _).trans h1).trans (le_max_right 0 M_env)
+    have hν0 : 0 < ν := by linarith only [PF.hν1]
+    have hterm1 : |refA ν (y.β t) - as| * (|dilOp (Wu' t) x| + |dilOp (Wv' t) x|) ≤ |refA ν (y.β t) - as| * B * (1 + x) ^ 4 := by
+      have := mul_le_mul_of_nonneg_left hDW_pt (abs_nonneg (refA ν (y.β t) - as)); linarith only [this]
+    have hterm2 : |refMu ν (y.β t) - μs| * |Wu' t x| ≤ |refMu ν (y.β t) - μs| * B * (1 + x) ^ 4 := by
+      have hWu_le : |Wu' t x| ≤ B * (1 + x) ^ 4 :=
+        (by linarith only [hW_pt, abs_nonneg (Wv' t x)] : |Wu' t x| ≤ B * (1 + x) ^ 2).trans
+          (mul_le_mul_of_nonneg_left h1x_24 hB_nn)
+      have := mul_le_mul_of_nonneg_left hWu_le (abs_nonneg (refMu ν (y.β t) - μs)); linarith only [this]
+    have hterm3 : (1 + ν⁻¹) * |react| ≤ (1 + ν⁻¹) * (Real.exp 10 * refP ν (y.β t) ^ 2 + Real.exp 10 * Ps ^ 2 +
+        Real.exp 10 * refP ν (y.β t) ^ 2 * (2 * y.β t) + Real.exp 10 * Ps ^ 2 * (2 * y.β s)) * B * (1 + x) ^ 4 := by
+      have := mul_le_mul_of_nonneg_left hreact_le (show 0 ≤ 1 + ν⁻¹ by positivity); linarith only [this]
+    have hmul_M := mul_le_mul_of_nonneg_right hM_t (pow_nonneg (show 0 ≤ 1 + x by linarith only [hx]) 4)
+    linarith only [hdU_le, hdV_le, hterm1, hterm2, hterm3, hmul_M]
+  have hfa_eq : ∀ t ∈ Icc s₀ s₁,
+      (if ht : βmin ≤ y.β t then
+        let at' := refA ν (y.β t); let μt := refMu ν (y.β t); let Et := profEvalE ν (y.β t); let ft := profF ν (y.β t)
+        let barWu := fun z => (y.state t).filtWu PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+        let barWv := fun z => (y.state t).filtWv PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+        let dU := fun x => (at' - as) * dilOp barWu x + (μt - μs) * barWu x -
+          ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+        let dV := fun x => (at' - as) * dilOp barWv x +
+          ν⁻¹ * ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+        ((Js : ℝ) : ℂ) • Ss.splitKernel (s - t)
+          ((R10.toLpOU as (fun x => (dU x : ℂ)), R10.toLpOU as (fun x => (dV x : ℂ))), 0)
+      else 0) =
+      (((κ⁻¹ * (Js / y.factorJ ν ρ s₀ t) : ℝ)) : ℂ) • outOf t := fun t ht => by
+    have hβt := hβ_min t ht
+    rw [dite_eq_left hβt]
+    let Jt := y.factorJ ν ρ s₀ t
+    have hJt0 : 0 < Jt := Real.exp_pos _
+    have hdUm_mem : MemLp (fun x => (dUm t x : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound (M := max 0 M_env) has0 4
+        (hdUm_m.comp (measurable_const.prodMk measurable_id))
+        fun x hx => by linarith only [hd_env t ht x hx, abs_nonneg (dVm t x)]
+    have hdVm_mem : MemLp (fun x => (dVm t x : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound (M := max 0 M_env) has0 4
+        (hdVm_m.comp (measurable_const.prodMk measurable_id))
+        fun x hx => by linarith only [hd_env t ht x hx, abs_nonneg (dUm t x)]
+    have hU_congr : ∀ x > 0,
+        ((((refA ν (y.β t) - as) * dilOp (fun z => (y.state t).filtWu PF ρ χ F T hβt z / Jt) x +
+          (refMu ν (y.β t) - μs) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) -
+          ((profEvalE ν (y.β t) x - Es x) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) +
+            (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * ((y.state t).filtWv PF ρ χ F T hβt x / Jt))) : ℝ) : ℂ) =
+        (((κ⁻¹ / Jt : ℝ)) : ℂ) * (dUm t x : ℂ) := fun x hx => by
+      have hWu_x : Wu' t x = κ * (y.state t).filtWu PF ρ χ F T hβt x := by
+        simp only [Wu', ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      have hWv_x : Wv' t x = κ * (y.state t).filtWv PF ρ χ F T hβt x := by
+        simp only [Wv', ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      have hDWu_x : dilOp (Wu' t) x = κ * dilOp ((y.state t).filtWu PF ρ χ F T hβt) x := by
+        rw [hDWu'_eq, ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      rw [dilOp_div_const]
+      dsimp only [dUm]; rw [ite_eq_left ht, hWu_x, hWv_x, hDWu_x]
+      rw [← Complex.ofReal_mul]; refine congrArg Complex.ofReal ?_
+      field_simp [hκ_pos.ne', hJt0.ne']
+    have hV_congr : ∀ x > 0,
+        ((((refA ν (y.β t) - as) * dilOp (fun z => (y.state t).filtWv PF ρ χ F T hβt z / Jt) x +
+          ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) +
+            (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * ((y.state t).filtWv PF ρ χ F T hβt x / Jt))) : ℝ) : ℂ) =
+        (((κ⁻¹ / Jt : ℝ)) : ℂ) * (dVm t x : ℂ) := fun x hx => by
+      have hWu_x : Wu' t x = κ * (y.state t).filtWu PF ρ χ F T hβt x := by
+        simp only [Wu', ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      have hWv_x : Wv' t x = κ * (y.state t).filtWv PF ρ χ F T hβt x := by
+        simp only [Wv', ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      have hDWv_x : dilOp (Wv' t) x = κ * dilOp ((y.state t).filtWv PF ρ χ F T hβt) x := by
+        rw [hDWv'_eq, ite_eq_left (And.intro ht hx), dite_eq_left hβt]
+      rw [dilOp_div_const]
+      dsimp only [dVm]; rw [ite_eq_left ht, hWu_x, hWv_x, hDWv_x]
+      rw [← Complex.ofReal_mul]; refine congrArg Complex.ofReal ?_
+      field_simp [hκ_pos.ne', hJt0.ne']
+    have hdUm_eq : ∀ x > 0, (dUm t x : ℂ) =
+        ((((refA ν (y.β t) - as) * dilOp (Wu' t) x + (refMu ν (y.β t) - μs) * Wu' t x -
+          ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ) :=
+      fun x _ => by dsimp only [dUm]; rw [ite_eq_left ht]
+    have hdVm_eq : ∀ x > 0, (dVm t x : ℂ) =
+        ((((refA ν (y.β t) - as) * dilOp (Wv' t) x +
+          ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ) :=
+      fun x _ => by dsimp only [dVm]; rw [ite_eq_left ht]
+    let src_out : H2Space as :=
+      (R10.toLpOU as (fun x => ((((refA ν (y.β t) - as) * dilOp (Wu' t) x + (refMu ν (y.β t) - μs) * Wu' t x -
+          ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ)),
+       R10.toLpOU as (fun x => ((((refA ν (y.β t) - as) * dilOp (Wv' t) x +
+          ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ)))
+    have hsrc_eq : ((R10.toLpOU as (fun x => ((((refA ν (y.β t) - as) * dilOp (fun z => (y.state t).filtWu PF ρ χ F T hβt z / Jt) x +
+          (refMu ν (y.β t) - μs) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) -
+          ((profEvalE ν (y.β t) x - Es x) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) +
+            (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * ((y.state t).filtWv PF ρ χ F T hβt x / Jt))) : ℝ) : ℂ)),
+        R10.toLpOU as (fun x => ((((refA ν (y.β t) - as) * dilOp (fun z => (y.state t).filtWv PF ρ χ F T hβt z / Jt) x +
+          ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * ((y.state t).filtWu PF ρ χ F T hβt x / Jt) +
+            (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * ((y.state t).filtWv PF ρ χ F T hβt x / Jt))) : ℝ) : ℂ))) : H2Space as) =
+        (((κ⁻¹ / Jt : ℝ)) : ℂ) • src_out := by
+      refine Prod.ext ?_ ?_
+      · show R10.toLpOU as _ = (((κ⁻¹ / Jt : ℝ)) : ℂ) • src_out.1
+        rw [toLpOU_congr_pos hU_congr, toLpOU_smul_of_memLp _ hdUm_mem, toLpOU_congr_pos hdUm_eq]
+      · show R10.toLpOU as _ = (((κ⁻¹ / Jt : ℝ)) : ℂ) • src_out.2
+        rw [toLpOU_congr_pos hV_congr, toLpOU_smul_of_memLp _ hdVm_mem, toLpOU_congr_pos hdVm_eq]
+    have hpair_sm : ((((κ⁻¹ / Jt : ℝ)) : ℂ) • src_out, (0 : ℂ)) = (((κ⁻¹ / Jt : ℝ)) : ℂ) • (src_out, (0 : ℂ)) := by
+      ext <;> simp
+    change ((Js : ℝ) : ℂ) • Ss.splitKernel (s - t) (_, (0 : ℂ)) =
+      (((κ⁻¹ * (Js / Jt) : ℝ)) : ℂ) • Ss.splitKernel (s - t) (src_out, (0 : ℂ))
+    rw [hsrc_eq, hpair_sm, splitKernel_smul, smul_smul, ← Complex.ofReal_mul]
+    congr 2; ring
+  have hsrc_m : AEStronglyMeasurable (fun t =>
+      ((R10.toLpOU as (fun x => (dUm t x : ℂ)), R10.toLpOU as (fun x => (dVm t x : ℂ))) : H2Space as))
+      (volume.restrict (Icc s₀ s₁)) :=
+    aestronglyMeasurable_toLpOU_pair_of_joint (s₀ := s₀) (S := s₁) (M := max 0 M_env) has0 4 hdUm_m hdVm_m hd_env
+  have hout_m : AEStronglyMeasurable outOf (volume.restrict (Icc s₀ s₁)) := by
+    have hsk := aestronglyMeasurable_splitKernel_of Ss s measurableSet_Icc
+      (hsrc_m.prodMk (aestronglyMeasurable_const (b := (0 : ℂ))))
+    refine hsk.congr ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    have hU_e : ∀ x > 0, (dUm t x : ℂ) =
+        ((((refA ν (y.β t) - as) * dilOp (Wu' t) x + (refMu ν (y.β t) - μs) * Wu' t x -
+          ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ) :=
+      fun x _ => by dsimp only [dUm]; rw [ite_eq_left ht]
+    have hV_e : ∀ x > 0, (dVm t x : ℂ) =
+        ((((refA ν (y.β t) - as) * dilOp (Wv' t) x +
+          ν⁻¹ * ((profEvalE ν (y.β t) x - Es x) * Wu' t x + (profEvalE ν (y.β t) x * profF ν (y.β t) x - Es x * fs x) * Wv' t x)) : ℝ) : ℂ) :=
+      fun x _ => by dsimp only [dVm]; rw [ite_eq_left ht]
+    refine congrArg (fun v : H2Space as => Ss.splitKernel (s - t) (v, (0 : ℂ)))
+      (Prod.ext (toLpOU_congr_pos hU_e) (toLpOU_congr_pos hV_e))
+  have hsc_m : AEStronglyMeasurable (fun t => (((κ⁻¹ * (Js / y.factorJ ν ρ s₀ t) : ℝ)) : ℂ))
+      (volume.restrict (Icc s₀ s₁)) :=
+    Complex.continuous_ofReal.comp_aestronglyMeasurable
+      ((continuousOn_const.mul (continuousOn_const.div hcJ fun t _ => (Real.exp_pos _).ne')).aestronglyMeasurable measurableSet_Icc)
+  let fC1 : ℝ → AugSpace as := fun t =>
+    if ht : βmin ≤ y.β t then
+      let at' := refA ν (y.β t); let μt := refMu ν (y.β t); let Et := profEvalE ν (y.β t); let ft := profF ν (y.β t)
+      let barWu := fun z => (y.state t).filtWu PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+      let barWv := fun z => (y.state t).filtWv PF ρ χ F T ht z / y.factorJ ν ρ s₀ t
+      let dU := fun x => (at' - as) * dilOp barWu x + (μt - μs) * barWu x -
+        ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+      let dV := fun x => (at' - as) * dilOp barWv x +
+        ν⁻¹ * ((Et x - Es x) * barWu x + (Et x * ft x - Es x * fs x) * barWv x)
+      ((Js : ℝ) : ℂ) • Ss.splitKernel (s - t)
+        ((R10.toLpOU as (fun x => (dU x : ℂ)), R10.toLpOU as (fun x => (dV x : ℂ))), 0)
+    else 0
+  have hf_m : AEStronglyMeasurable fC1 (volume.restrict (Icc s₀ s₁)) :=
+    (hsc_m.smul hout_m).congr (by filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht; exact (hfa_eq t ht).symm)
+  have hPhi_dom : ∀ j ∈ unstableModes, Ss.PhiAug j ∈ SemigroupReal.augDom Ds.ha := fun j _ =>
+    Submodule.mem_prod.mpr ⟨Submodule.sub_mem _ (Ss.phi j).2 (Submodule.smul_mem _ _ Ss.hFa_dom), Submodule.mem_top⟩
+  have hne_ae : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)), s - t ≠ 0 := by
+    have hsing : volume ({s} : Set ℝ) = 0 := Real.volume_singleton
+    have h1 : ∀ᵐ t ∂volume, t ∉ ({s} : Set ℝ) := by rw [ae_iff]; simp [hsing]
+    filter_upwards [ae_restrict_of_ae h1] with t ht hst; exact ht (by simp [sub_eq_zero.mp hst])
+  have hf_dom_ae : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)), R10.pairFormDomain Ds.ha (fC1 t).1 := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc, hne_ae] with t ht hne
+    dsimp only [fC1]; rw [hfa_eq t ht]
+    exact (splitKernel_mem_pairFormDomain Ss hPhi_dom hne _).smul _
+  have hf_Y_m := aestronglyMeasurable_augYNorm_of_aestronglyMeasurable Ss C
+    (by linarith only [hPs8]) (by linarith only [hPs8, innerC0_bounds.2]) hf_m hf_dom_ae
+  have hf_X_m : AEStronglyMeasurable (fun t => ‖(fC1 t).1‖) (volume.restrict (Icc s₀ s₁)) :=
+    (continuous_fst.comp_aestronglyMeasurable hf_m).norm
+  have hpt_Y : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)),
+      Ss.augYNorm C.M (fC1 t) ≤ κ⁻¹ * (Real.exp (σ_d * as * |s - t|) * Ss.augYNorm C.M (outOf t)) := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc, hne_ae] with t ht hne
+    dsimp only [fC1]; rw [hfa_eq t ht]
+    have hd : R10.pairFormDomain Ds.ha (outOf t).1 := splitKernel_mem_pairFormDomain Ss hPhi_dom hne _
+    have hsc := augYNorm_smul_le_of Ss C.M (((κ⁻¹ * (Js / y.factorJ ν ρ s₀ t) : ℝ)) : ℂ) hd
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (mul_pos (inv_pos.mpr hκ_pos) (hJ_s t ht).1)] at hsc
+    refine hsc.trans ?_; rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right (hJ_s t ht).2.1 (augYNorm_nonneg_of Ss C.M _)) (inv_pos.mpr hκ_pos).le
+  have hpt_X : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)),
+      ‖(fC1 t).1‖ ≤ κ⁻¹ * (Real.exp (σ_d * as * |s - t|) * ‖(outOf t).1‖) := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    dsimp only [fC1]; rw [hfa_eq t ht, Prod.smul_fst, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (mul_pos (inv_pos.mpr hκ_pos) (hJ_s t ht).1), mul_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right (hJ_s t ht).2.1 (norm_nonneg _)) (inv_pos.mpr hκ_pos).le
+  have hdomY_int : IntegrableOn (fun t => κ⁻¹ * (Real.exp (σ_d * as * |s - t|) * Ss.augYNorm C.M (outOf t))) (Icc s₀ s₁) :=
+    hdiff_res.1.const_mul κ⁻¹
+  have hdomX_int : IntegrableOn (fun t => κ⁻¹ * (Real.exp (σ_d * as * |s - t|) * ‖(outOf t).1‖)) (Icc s₀ s₁) :=
+    hdiff_res.2.1.const_mul κ⁻¹
+  have hY_int : IntegrableOn (fun t => Ss.augYNorm C.M (fC1 t)) (Icc s₀ s₁) :=
+    hdomY_int.mono' hf_Y_m (hpt_Y.mono fun t ht => by rw [Real.norm_of_nonneg (augYNorm_nonneg_of Ss C.M _)]; exact ht)
+  have hX_int : IntegrableOn (fun t => ‖(fC1 t).1‖) (Icc s₀ s₁) :=
+    hdomX_int.mono' hf_X_m (hpt_X.mono fun t ht => by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact ht)
+  have hf_int := integrableOn_augSpace_of_augYNorm_and_fst Ss C.M hf_m hY_int hX_int
+  have hsub : Icc s₀ s ⊆ Icc s₀ s₁ := Icc_subset_Icc_right hs.2
+  refine ⟨hf_int.mono_set hsub, hX_int.mono_set hsub, ?_⟩
+  have hmono : (∫ t in Icc s₀ s, ‖(fC1 t).1‖) ≤ ∫ t in Icc s₀ s₁, ‖(fC1 t).1‖ :=
+    setIntegral_mono_set hX_int (ae_of_all _ fun _ => norm_nonneg _) (ae_of_all _ fun _ ht => hsub ht)
+  have hI1 := integral_mono_ae hX_int hdomX_int hpt_X
+  rw [integral_const_mul] at hI1
+  have hI := hmono.trans (hI1.trans (mul_le_mul_of_nonneg_left hdiff_res.2.2.2 (inv_pos.mpr hκ_pos).le))
+  have hκ_inv : κ⁻¹ = 2 + 324 * K := inv_inv _
+  rw [hκ_inv] at hI
+  have hNq0_nn := Nq0.eval_nonneg has0.le
+  have hμs_nn : 0 ≤ μs := hFs.2.2.2.2.2.2.2.1.le
+  have hdiv_le : Nq0.eval as * Δs / as ≤ Nq0.eval as * Δs :=
+    div_le_self (mul_nonneg hNq0_nn hΔs0.le) has1
+  have hC1_dom : Δs * (Ps ^ (1 - pExp ρ) + μs * Ps ^ (2 - pExp ρ)) ≤
+      (M₀.coeff 0)⁻¹ * (Ps ^ (pExp ρ - 2) + μs * √Ps) * calS := hsh_s.2.2.2.2.2.2.2.2.2.2.2.1
+  have hsc_sum : Ps ^ (pExp ρ - 2) + μs * √Ps ≤ sharpCore ν ρ M₀ H' (y.state s) := by
+    have h1 := sharpCore_terms_nonneg (M₀ := M₀) (H' := H') (ys := y.state s)
+      has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hμs_nn
+    unfold sharpCore; simp only [state_P_eq, state_a_eq, state_mu_eq] at h1 ⊢
+    have he_sq : 0 ≤ (y.state s).speedE ν ρ * √Ps := mul_nonneg (hH1 s hs).2.2.1 (Real.sqrt_nonneg _)
+    have hdist : ((y.state s).speedE ν ρ + μs) * √Ps = (y.state s).speedE ν ρ * √Ps + μs * √Ps := by ring
+    linarith only [h1.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2.1, he_sq, hdist]
+  have hsc_nn := (sharpCore_terms_nonneg (M₀ := M₀) (H' := H') (ys := y.state s)
+    has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hμs_nn).2.2.2.2.2.2
+  have hfr1 := (sharpFrakC_bounds sp has0.le).1
+  have hNfin_eq : Nfin.eval as = (2 + 324 * K) * (M₀.coeff 0)⁻¹ * Nq0.eval as := by
+    dsimp only [Nfin]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+  have hPsum_nn : 0 ≤ Ps ^ (1 - pExp ρ) + μs * Ps ^ (2 - pExp ρ) :=
+    add_nonneg (Real.rpow_nonneg hPs0.le _) (mul_nonneg hμs_nn (Real.rpow_nonneg hPs0.le _))
+  have h1 : (2 + 324 * K) * (Nq0.eval as * Δs / as * (Ps ^ (1 - pExp ρ) + μs * Ps ^ (2 - pExp ρ))) ≤
+      (2 + 324 * K) * Nq0.eval as * (Δs * (Ps ^ (1 - pExp ρ) + μs * Ps ^ (2 - pExp ρ))) := by
+    have hA := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hdiv_le hPsum_nn) (show 0 ≤ 2 + 324 * K by positivity)
+    linarith only [hA]
+  have h2 : (2 + 324 * K) * Nq0.eval as * (Δs * (Ps ^ (1 - pExp ρ) + μs * Ps ^ (2 - pExp ρ))) ≤
+      Nfin.eval as * (Ps ^ (pExp ρ - 2) + μs * √Ps) * calS := by
+    have hA := mul_le_mul_of_nonneg_left hC1_dom (show 0 ≤ (2 + 324 * K) * Nq0.eval as by positivity)
+    rw [hNfin_eq]; linarith only [hA]
+  have h3 : Nfin.eval as * (Ps ^ (pExp ρ - 2) + μs * √Ps) * calS ≤
+      Nfin.eval as * sharpCore ν ρ M₀ H' (y.state s) * sp.frakC as * calS := by
+    have hA := mul_le_mul_of_nonneg_left hsc_sum (Nfin.eval_nonneg has0.le)
+    have hB := le_mul_of_one_le_right (mul_nonneg (Nfin.eval_nonneg has0.le) hsc_nn) hfr1
+    exact mul_le_mul_of_nonneg_right (hA.trans hB) hcalS0.le
+  exact hI.trans (h1.trans (h2.trans h3))
+
+/-! ### 2. Sharp `X²` Row C2 (`k̄_t (2 a_t F_t + 2 μ_t F_t^0 - 2 a_s F_s - 2 μ_s F_s^0)`) -/
+
+set_option maxHeartbeats 1600000 in
+theorem sharpX_row_C2 {ν : ℝ} {wPin : ℝ → ℝ} {βmin : ℝ}
+    (PF : ProfileFamily ν wPin βmin) {ρ : ℕ} (C : CutsData) {χ : ℝ → ℝ}
+    (hThm : trajsourcev6_theorem_final_statement PF ρ C)
+    (hcols : filteredprepv6_columns_statement' PF C)
+    (hraw : filteredprepv6_rawreserve_statement' PF ρ C χ)
+    (hOp : Need.artificialv4_opnorm_kernel PF C)
+    (hcr : Need.central_row_bounds PF)
+    (hFaRows : Need.centralspacev4_Fa_rows PF C)
+    (hP34 : Need.interior_parts34 PF C)
+    (hν1 : 2 / 3 < ν) (hν2 : ν < 1) (hρ : 2 ≤ ρ) (hpν : pExp ρ < ν⁻¹) (hχ : IsPhysCutoff C.R χ)
+    (M₀ Ng Nδ Nn : PosPoly) (Cstar S0 Ccap H' : ℝ) (sp : SharpTubeParams)
+    (hCstar : 0 < Cstar) (hS0 : 4 ≤ S0) (hCcap : 0 < Ccap) (_hH' : 2 ≤ H') :
+    ∃ (N : PosPoly) (βstar : ℝ), βmin ≤ βstar ∧
+      ∀ (F₀ T₀ : ℝ → ℝ) (F T : ℝ → ℝ → ℝ) (τmax : ℝ) (y : ChartTraj) (s₀ s₁ : ℝ),
+        ChartCtx ν ρ F₀ T₀ τmax F T y s₀ s₁ →
+        ContDiff ℝ 1 F₀ → ContDiff ℝ 1 T₀ →
+        βstar ≤ y.β s₀ →
+        ChartGaugeH1' ν ρ C.Kminus C.Kplus M₀ Ng y s₀ s₁ →
+        RegionalHypH2 ν ρ C χ M₀ Nδ Nn Cstar S0 Ccap F T y s₀ s₁ →
+        ExactGaugeH3On PF ρ χ F T y (Icc s₀ s₁) s₀ s₁ →
+        SharpTube' PF ρ C χ M₀ sp F T y s₀ s₁ →
+        ∀ s ∈ Icc s₀ s₁, ∀ hβs : βmin ≤ y.β s,
+          let ys := y.state s
+          let as := ys.a ν
+          let Ps := ys.P ν
+          let μs := ys.mu ν
+          let Δs := deltaScale M₀ ρ as (y.β s)
+          let calS := ambientS Ps Δs
+          let fC2 := rawRowKernel PF ρ y s₀ s hβs
+            (fun t x => y.k t * (2 * refA ν (y.β t) * refFaU ν (y.β t) x + 2 * refMu ν (y.β t) * refF0U ν (y.β t) x -
+              2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x))
+            (fun t x => y.k t * (2 * refA ν (y.β t) * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x))
+          IntegrableOn fC2 (Icc s₀ s) ∧
+          IntegrableOn (fun t => ‖(fC2 t).1‖) (Icc s₀ s) ∧
+          (∫ t in Icc s₀ s, ‖(fC2 t).1‖) ≤ N.eval as * sharpCore ν ρ M₀ H' ys * sp.frakC as * calS := by
+  have hν : ν ∈ Icc (1 / 2 : ℝ) 1 := ⟨by linarith only [hν1], hν2.le⟩
+  have hp1 : 1 < pExp ρ := Dyn.V.one_lt_pExp_of_ge_two hρ
+  let tp := sharpTubeToCoarseParams sp
+  obtain ⟨βct, _, _, hct⟩ := sharpTube_to_coarseTube PF C χ hρ hpν M₀ Ng sp
+  have hOp' := hOp; obtain ⟨σop, βop, NqOp, hσop_pos, hβop_min, hop⟩ := hOp'
+  have hcols' := hcols; obtain ⟨Ncol, βcol, _, hcol⟩ := hcols'
+  have hP34' := hP34; obtain ⟨N34, _, β34, _, _, _, _, h34_g, h34_c2, _, _, _⟩ := hP34'
+  obtain ⟨Nprof, βp32, _, hp32⟩ := fimiv7_P32_profiles_proved PF.hν1 PF.hν2 C
+  obtain ⟨βreg, _, _, hreg⟩ := interior_regularity_and_meas PF C hχ hP34 hcols hraw M₀ Ng Nδ Nn Cstar S0 Ccap tp hCstar hS0 hCcap
+  obtain ⟨_, βsc, _, _, hsc⟩ := interior_scale_dominance PF.hν1 PF.hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨_, βsh, _, _, hsh⟩ := sharp_scale_dominance hν1 hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨Cnear, _, βsp0, hCnear1, _, _, hsp0⟩ := chart_speed_two_sided_of_gauge (ρ := ρ) PF.hν1 PF.hν2 C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨Cv, βsp, hCv_pos, _, hsp⟩ := isSlowPathOnPow_exp PF.hν1 PF.hν2 hρ C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨βJ, _, hJ⟩ := factorJ_ratio_bounds PF.hν1 PF.hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng (show 0 < σop / 2 by positivity)
+  obtain ⟨C_J, hCJ_pos, hAbs_J⟩ := Dyn.V.slowPath_far_absorption_const (p := pExp ρ)
+    (k := (Ng.deg : ℝ) + 4) (Cv := Cv) (η := σop / 2) (D := 0) (d := (tp.K.deg : ℝ)) (J' := 6)
+    (by linarith only [hp1]) (by positivity) hCv_pos (by positivity) le_rfl (Nat.cast_nonneg _) (by norm_num)
+  obtain ⟨NrpP2, βrpP2, _, hrpP2⟩ := rpow_comparable_exp_a PF.hν1 PF.hν2 2
+  obtain ⟨NrpΔ, βrpΔ, _, hrpΔ⟩ := rpow_comparable_exp_a PF.hν1 PF.hν2 (1 - pExp ρ)
+  obtain ⟨βF, _, hF⟩ := refA_facts_eventually
+  obtain ⟨βC, hC⟩ := fixedCut_C1 canonColdFamily
+  let N_t : PosPoly := ((PosPoly.const 4 (by norm_num)).mul (posOneAdd.mul tp.K)).mul ((N34.add Nprof).add Ncol) |>.mul NrpP2
+  obtain ⟨Nout, βpr, _, hpr⟩ := prepared_row_sharpX_bound PF C hThm hOp hcr hFaRows hP34 hρ hpν M₀ Ng
+    1 0 2 N_t 6 le_rfl (by norm_num)
+  let CΔ : ℝ := Real.exp (|1 - pExp ρ| / 2) * (M₀.coeff 0)⁻¹
+  have hCΔ_pos : 0 < CΔ := by have := M₀.pos_zero; positivity
+  let NΔ_near : PosPoly := (PosPoly.const (CΔ * (2 : ℝ) ^ (M₀.deg + NrpΔ.deg)) (by positivity)).mul (M₀.mul (NrpΔ.mul NrpΔ))
+  let NK_near : PosPoly := ((PosPoly.const ((2 : ℝ) ^ tp.K.deg) (by positivity)).mul tp.K).mul NΔ_near
+  let CK : ℝ := (∑ j ∈ Finset.range (tp.K.deg + 1), tp.K.coeff j) + 1
+  have hCK_pos : 0 < CK := by
+    have hnn : 0 ≤ ∑ j ∈ Finset.range (tp.K.deg + 1), tp.K.coeff j := Finset.sum_nonneg fun j _ => tp.K.nonneg j
+    linarith only [hnn]
+  let N_s : PosPoly := (PosPoly.const 4 (by norm_num)).mul (posOneAdd.mul (N34.add Nprof))
+  let Nnear_tot : PosPoly := ((PosPoly.const (16 * Cnear * (M₀.coeff 0)⁻¹) (by have := M₀.pos_zero; positivity)).mul
+    (Ng.mul (NK_near.mul N34))).mul (NqOp 1)
+  let Nfar_t : PosPoly := (Nout.mul NrpP2).mul (PosPoly.const (M₀.coeff 0)⁻¹ (inv_pos.mpr M₀.pos_zero))
+  let Nfar_s : PosPoly := (PosPoly.const (CK * C_J * (M₀.coeff 0)⁻¹) (by have := M₀.pos_zero; positivity)).mul (N_s.mul (NqOp 0))
+  let Nfin : PosPoly := Nnear_tot.add (Nfar_t.add Nfar_s)
+  let βstar : ℝ := max (max (max (max βct βop) (max βcol β34)) (max (max βp32 βreg) (max βsc βsh)))
+    (max (max (max βsp0 βsp) (max βJ βrpP2)) (max (max βrpΔ βF) (max (max βC βpr) 16)))
+  have hβstar_min : βmin ≤ βstar :=
+    hβop_min.trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (le_max_left _ _))))
+  refine ⟨Nfin, βstar, hβstar_min, fun F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀ hβ₀ hH1 hH2 hH3 hST s hs hβs => ?_⟩
+  have hβ_ge : ∀ t ∈ Icc s₀ s₁, βstar ≤ y.β t := fun t ht =>
+    hβ₀.trans (chartPathCtx_beta_ge_init hctx.toChartPathCtx hH1 ht)
+  have hβ_min : ∀ t ∈ Icc s₀ s₁, βmin ≤ y.β t := fun t ht => hβstar_min.trans (hβ_ge t ht)
+  have hTube : CoarseTube' PF ρ C χ M₀ tp F T y s₀ s₁ :=
+    hct y F T s₀ s₁ hctx.toChartPathCtx
+      ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 hST
+  let as := refA ν (y.β s); let Ps := refP ν (y.β s); let μs := refMu ν (y.β s)
+  let Δs := deltaScale M₀ ρ as (y.β s); let calS := ambientS Ps Δs
+  let Js := y.factorJ ν ρ s₀ s; let Ds := PF.coupled (y.β s) hβs; let Ss := PF.five (y.β s) hβs
+  have hFs := hF (y.β s) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs))))) ν hν
+  have has50 : 50000 ≤ as := hFs.1
+  have has1 : 1 ≤ as := by linarith only [has50]
+  have has0 : 0 < as := by linarith only [has50]
+  have hPs8 : 10 ^ 8 ≤ Ps := hFs.2.2.2.1
+  have hPs1 : 1 ≤ Ps := by linarith only [hPs8]
+  have hPs0 : 0 < Ps := by linarith only [hPs8]
+  have hβs0 : 0 < y.β s := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs))))]
+  have hΔs0 : 0 < Δs := mul_pos (PosPoly.eval_pos M₀ has0.le) (Real.rpow_pos_of_pos hβs0 _)
+  have hsh_s := hsh y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 s hs
+  have hcalS0 : 0 < calS := hsh_s.1
+  have hreg_all := hreg F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀
+    (fun t ht => (le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+    hH1 hH2 hH3 hTube
+  have hsc_all := hsc y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1
+  have hsp0_all := hsp0 y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans hβ₀)))) hH1
+  have hpath1 := hsp 0 y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans hβ₀)))) hH1
+  have hJ_s := hJ y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans hβ₀)))) hH1 s hs
+  obtain ⟨kY, kX, hk_nn, hk_mom, hk_op⟩ := hop (y.β s) hβs
+    ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))
+  have hcut_nn : ∀ t ∈ Icc s₀ s₁, 0 ≤ cutPoint C.Kin (refP ν (y.β t)) ∧ 0 ≤ cutPoint C.Kout (refP ν (y.β t)) := fun t ht => by
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hPt8 : 10 ^ 8 ≤ refP ν (y.β t) := hFt.2.2.2.1
+    have hPt0 : 0 < refP ν (y.β t) := by linarith only [hPt8]
+    have hlogP8 : 8 ≤ Real.log (refP ν (y.β t)) := by
+      have h1' : Real.exp 8 ≤ refP ν (y.β t) := by
+        have he3 : Real.exp 1 < 3 := by have := Real.exp_one_lt_d9; linarith only [this]
+        have := pow_lt_pow_left₀ he3 (Real.exp_pos 1).le (by norm_num : 8 ≠ 0)
+        rw [← Real.exp_nat_mul] at this; norm_num at this; linarith only [this, hPt8]
+      have := Real.log_le_log (Real.exp_pos 8) h1'; rwa [Real.log_exp] at this
+    have hKin1 : 1 ≤ C.Kin := by linarith only [C.hKf, C.hK0, C.hK01, C.hKin_gt_K1]
+    have hKout1 : 1 ≤ C.Kout := hKin1.trans C.Kin_le_Kout
+    constructor
+    · unfold cutPoint
+      linarith only [div_nonneg (by nlinarith only [innerC0_bounds.2, hKin1, hlogP8] : 0 ≤ C.Kin * Real.log (refP ν (y.β t)) - innerC0) hPt0.le]
+    · unfold cutPoint
+      linarith only [div_nonneg (by nlinarith only [innerC0_bounds.2, hKout1, hlogP8] : 0 ≤ C.Kout * Real.log (refP ν (y.β t)) - innerC0) hPt0.le]
+  have hca : ContinuousOn (fun t => refA ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    obtain ⟨_, _, _, _, da, _, _, _, _, _, _, _, _⟩ :=
+      hC (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))))) ν hν
+    exact da.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  have hceps : ContinuousOn (fun t => (y.state t).eps ν ρ) (Icc s₀ s₁) := by
+    refine chartPathCtx_continuousOn_eps hctx.toChartPathCtx (fun β hβ' => ?_) (fun t ht =>
+      (le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))))
+    obtain ⟨_, _, _, _, da, _, _, _, _, dμ, _, _, _⟩ := hC β hβ' ν hν
+    exact ⟨da.continuousAt, dμ.continuousAt⟩
+  have hcJ : ContinuousOn (fun t => y.factorJ ν ρ s₀ t) (Icc s₀ s₁) := fun t ht =>
+    (chartPathCtx_hasDerivWithinAt_factorJ hctx.s₀_lt_s₁ hceps ht).continuousWithinAt
+  have hm_a : Measurable (fun t => if t ∈ Icc s₀ s₁ then refA ν (y.β t) else 0) := by
+    have h1 : Measurable ((Icc s₀ s₁).piecewise (fun t => refA ν (y.β t)) (fun _ => 0)) :=
+      hca.measurable_piecewise continuousOn_const measurableSet_Icc
+    have heq : (Icc s₀ s₁).piecewise (fun t => refA ν (y.β t)) (fun _ => 0) = fun t => if t ∈ Icc s₀ s₁ then refA ν (y.β t) else 0 := by
+      ext t; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Set.piecewise_eq_of_mem _ _ _ ht, ite_eq_left ht]
+      · simp only [Set.piecewise_eq_of_notMem _ _ _ ht, ite_eq_right ht]
+    exact heq ▸ h1
+  let Gu_t : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then y.k t * (2 * refA ν (y.β t) * refFaU ν (y.β t) x + 2 * refMu ν (y.β t) * refF0U ν (y.β t) x) else 0
+  let Gv_t : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then y.k t * (2 * refA ν (y.β t) * refFaV ν (y.β t) x) else 0
+  have hGu_t_m : Measurable (Function.uncurry Gu_t) := by
+    have heq : Function.uncurry Gu_t = fun p => (if p.1 ∈ Icc s₀ s₁ then y.k p.1 else 0) *
+        (2 * (if p.1 ∈ Icc s₀ s₁ then refA ν (y.β p.1) else 0) * (if p.1 ∈ Icc s₀ s₁ then refFaU ν (y.β p.1) p.2 else 0) +
+         2 * (if p.1 ∈ Icc s₀ s₁ then refMu ν (y.β p.1) else 0) * (if p.1 ∈ Icc s₀ s₁ then refF0U ν (y.β p.1) p.2 else 0)) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, Gu_t, ite_eq_left ht]
+      · simp only [Function.uncurry, Gu_t, ite_eq_right ht, zero_mul]
+    rw [heq]
+    exact (hreg_all.hm_k.comp measurable_fst).mul
+      (((measurable_const.mul (hm_a.comp measurable_fst)).mul hreg_all.hm_FaU).add
+        ((measurable_const.mul (hreg_all.hm_μ.comp measurable_fst)).mul hreg_all.hm_F0U))
+  have hGv_t_m : Measurable (Function.uncurry Gv_t) := by
+    have heq : Function.uncurry Gv_t = fun p => (if p.1 ∈ Icc s₀ s₁ then y.k p.1 else 0) *
+        (2 * (if p.1 ∈ Icc s₀ s₁ then refA ν (y.β p.1) else 0) * (if p.1 ∈ Icc s₀ s₁ then refFaV ν (y.β p.1) p.2 else 0)) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, Gv_t, ite_eq_left ht]
+      · simp only [Function.uncurry, Gv_t, ite_eq_right ht, zero_mul]
+    rw [heq]
+    exact (hreg_all.hm_k.comp measurable_fst).mul ((measurable_const.mul (hm_a.comp measurable_fst)).mul hreg_all.hm_FaV)
+  have hgt_bds : ∀ t ∈ Icc s₀ s₁,
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let μt := refMu ν (y.β t)
+      prepFnNorm at' Pt C.H C.Jsp C.Kin
+        (fun x => 2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x)
+        (fun x => 2 * at' * refFaV ν (y.β t) x) ≤ N_s.eval at' * Pt ^ 2 ∧
+      (∀ x ≥ 0, |2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x| + |2 * at' * refFaV ν (y.β t) x| ≤
+        (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at')) * Pt ^ 2 * (1 + x) ^ 2) := fun t ht => by
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let μt := refMu ν (y.β t)
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat0 : 0 < at' := by linarith only [hFt.1]
+    have hPt8 : 10 ^ 8 ≤ Pt := hFt.2.2.2.1
+    have hPt1 : 1 ≤ Pt := by linarith only [hPt8]
+    have hPt0 : 0 < Pt := by linarith only [hPt8]
+    have hμt_nn : 0 ≤ μt := hFt.2.2.2.2.2.2.2.1.le
+    have hμt_le1 : μt ≤ 1 := (hsc_all t ht).2.2.2.1.trans
+      (Real.rpow_le_one_of_one_le_of_nonpos (by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))]) (by linarith only [hp1]))
+    have hcol_t := (hcol (y.β t) hβt ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))).2.1
+    have hg_t := h34_g (y.β t) ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+    have hp32_t := hp32 (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans (hβ_ge t ht))))) 0 (by simp)
+    have hFaU_m : Measurable (refFaU ν (y.β t)) := by
+      have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaU ν (y.β t) x else 0) = refFaU ν (y.β t) := by funext x; rw [ite_eq_left ht]
+      exact heq ▸ (hreg_all.hm_FaU.comp (measurable_const.prodMk measurable_id))
+    have hFaV_m' : Measurable (refFaV ν (y.β t)) := by
+      have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaV ν (y.β t) x else 0) = refFaV ν (y.β t) := by funext x; rw [ite_eq_left ht]
+      exact heq ▸ (hreg_all.hm_FaV.comp (measurable_const.prodMk measurable_id))
+    have hF0U_m : Measurable (refF0U ν (y.β t)) := by
+      have heq : (fun x => if t ∈ Icc s₀ s₁ then refF0U ν (y.β t) x else 0) = refF0U ν (y.β t) := by funext x; rw [ite_eq_left ht]
+      exact heq ▸ (hreg_all.hm_F0U.comp (measurable_const.prodMk measurable_id))
+    have hpt1 : ∀ x ≥ 0, |2 * at' * refFaU ν (y.β t) x| + |2 * at' * refFaV ν (y.β t) x| ≤
+        2 * at' * Ncol.eval at' * Pt ^ 2 * (1 + x) ^ 2 := fun x hx => by
+      rw [abs_mul (2 * at'), abs_mul (2 * at'), abs_of_pos (mul_pos two_pos hat0), ← mul_add]
+      have h1 := hcol_t x hx
+      have h1x : 1 + x ≤ (1 + x) ^ 2 := by nlinarith only [hx]
+      have hP12 : Pt ≤ Pt ^ 2 := by nlinarith only [hPt1]
+      have hA : Ncol.eval at' * Pt * (1 + x) ≤ Ncol.eval at' * Pt ^ 2 * (1 + x) ^ 2 :=
+        mul_le_mul (mul_le_mul_of_nonneg_left hP12 (Ncol.eval_nonneg hat0.le)) h1x (by linarith only [hx])
+          (mul_nonneg (Ncol.eval_nonneg hat0.le) (sq_nonneg Pt))
+      have hB := mul_le_mul_of_nonneg_left (h1.trans hA) (by positivity : 0 ≤ 2 * at')
+      linarith only [hB]
+    have hpt2 : ∀ x ≥ 0, |2 * μt * refF0U ν (y.β t) x| + |(0 : ℝ)| ≤
+        2 * Nprof.eval at' * Pt ^ 2 * (1 + x) ^ 2 := fun x hx => by
+      rw [abs_zero, add_zero, abs_mul, abs_of_nonneg (mul_nonneg zero_le_two hμt_nn)]
+      have h1 : |refF0U ν (y.β t) x| ≤ Nprof.eval at' * Pt ^ 2 * (1 + x) ^ 2 := by
+        have := hp32_t.2 x hx
+        linarith only [this, abs_nonneg (refSdotU ν (y.β t) x), abs_nonneg (refSdotV ν (y.β t) x),
+          abs_nonneg (profW ν (y.β t) x - (calW (y.β t) + 2 * 0))]
+      have h2 := mul_le_mul (show 2 * μt ≤ 2 by linarith only [hμt_le1]) h1 (abs_nonneg _) zero_le_two
+      linarith only [h2]
+    constructor
+    · have hmem1U : MemLp (fun x => ((2 * at' * refFaU ν (y.β t) x : ℝ) : ℂ)) 2 (ouMeasure at') :=
+        memLp_ouMeasure_of_poly_bound (M := 2 * at' * Ncol.eval at' * Pt ^ 2) hat0 2 (measurable_const.mul hFaU_m)
+          fun x hx => by linarith only [hpt1 x hx, abs_nonneg (2 * at' * refFaV ν (y.β t) x)]
+      have hmem1V : MemLp (fun x => ((2 * at' * refFaV ν (y.β t) x : ℝ) : ℂ)) 2 (ouMeasure at') :=
+        memLp_ouMeasure_of_poly_bound (M := 2 * at' * Ncol.eval at' * Pt ^ 2) hat0 2 (measurable_const.mul hFaV_m')
+          fun x hx => by linarith only [hpt1 x hx, abs_nonneg (2 * at' * refFaU ν (y.β t) x)]
+      have hmem2U : MemLp (fun x => ((2 * μt * refF0U ν (y.β t) x : ℝ) : ℂ)) 2 (ouMeasure at') :=
+        memLp_ouMeasure_of_poly_bound (M := 2 * Nprof.eval at' * Pt ^ 2) hat0 2 (measurable_const.mul hF0U_m)
+          fun x hx => by have h := hpt2 x hx; rw [abs_zero, add_zero] at h; exact h
+      have hmem2V : MemLp (fun _ : ℝ => ((0 : ℝ) : ℂ)) 2 (ouMeasure at') :=
+        memLp_ouMeasure_of_poly_bound (M := 0) hat0 0 measurable_const fun _ _ => by simp
+      have hfin1 : IsPrepFinite Pt C.Jsp C.Kin (fun x => 2 * at' * refFaU ν (y.β t) x) (fun x => 2 * at' * refFaV ν (y.β t) x) :=
+        isPrepFinite_of_poly_bound (k := 2) (by have := Ncol.eval_nonneg hat0.le; positivity)
+          (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1 hpt1
+      have hfin2 : IsPrepFinite Pt C.Jsp C.Kin (fun x => 2 * μt * refF0U ν (y.β t) x) (fun _ => 0) :=
+        isPrepFinite_of_poly_bound (k := 2) (by have := Nprof.eval_nonneg hat0.le; positivity)
+          (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1 hpt2
+      have hfin_Fa : IsPrepFinite Pt C.Jsp C.Kin (fun x => refFaU ν (y.β t) x / Pt ^ 2) (fun x => refFaV ν (y.β t) x / Pt ^ 2) :=
+        isPrepFinite_of_poly_bound (k := 1) (Ncol.eval_nonneg hat0.le) (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1
+          fun x hx => by
+            rw [abs_div, abs_div, abs_of_pos (sq_pos_of_pos hPt0), ← add_div, pow_one]
+            refine (div_le_div_of_nonneg_right (hcol_t x hx) (sq_nonneg Pt)).trans ?_
+            have hP12 : Pt ≤ Pt ^ 2 := by nlinarith only [hPt1]
+            rw [div_le_iff₀ (sq_pos_of_pos hPt0)]
+            have hA := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hP12 (Ncol.eval_nonneg hat0.le)) (by linarith only [hx] : 0 ≤ 1 + x)
+            linarith only [hA]
+      have hfin_F0 : IsPrepFinite Pt C.Jsp C.Kin (fun x => refF0U ν (y.β t) x / Pt ^ (3 / 2 : ℝ)) (fun _ => 0) :=
+        isPrepFinite_of_poly_bound (M := Nprof.eval at' * Pt ^ 2) (k := 2) (by have := Nprof.eval_nonneg hat0.le; positivity)
+          (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1 fun x hx => by
+            rw [abs_zero, add_zero, abs_div, abs_of_pos (Real.rpow_pos_of_pos hPt0 _)]
+            have h1 : |refF0U ν (y.β t) x| ≤ Nprof.eval at' * Pt ^ 2 * (1 + x) ^ 2 := by
+              have := hp32_t.2 x hx
+              linarith only [this, abs_nonneg (refSdotU ν (y.β t) x), abs_nonneg (refSdotV ν (y.β t) x),
+                abs_nonneg (profW ν (y.β t) x - (calW (y.β t) + 2 * 0))]
+            have hP_ge : 1 ≤ Pt ^ (3 / 2 : ℝ) := Real.one_le_rpow hPt1 (by norm_num)
+            exact (div_le_div_of_nonneg_right h1 (Real.rpow_pos_of_pos hPt0 _).le).trans
+              (div_le_self (by have := Nprof.eval_nonneg hat0.le; positivity) hP_ge)
+      have hp1 : prepFnNorm at' Pt C.H C.Jsp C.Kin (fun x => 2 * at' * refFaU ν (y.β t) x) (fun x => 2 * at' * refFaV ν (y.β t) x) ≤
+          2 * at' * N34.eval at' * Pt ^ 2 := by
+        have hrewU : (fun x => 2 * at' * refFaU ν (y.β t) x) = fun x => (2 * at' * Pt ^ 2) * (refFaU ν (y.β t) x / Pt ^ 2) := by
+          funext x; field_simp [hPt0.ne']
+        have hrewV : (fun x => 2 * at' * refFaV ν (y.β t) x) = fun x => (2 * at' * Pt ^ 2) * (refFaV ν (y.β t) x / Pt ^ 2) := by
+          funext x; field_simp [hPt0.ne']
+        rw [hrewU, hrewV]
+        have hsm := prepFnNorm_smul_le (a := at') (H := C.H) (c := 2 * at' * Pt ^ 2) hPt0.le (hcut_nn t ht).1 hfin_Fa
+        rw [abs_of_pos (by positivity)] at hsm
+        exact hsm.trans ((mul_le_mul_of_nonneg_left hg_t.1 (by positivity)).trans_eq (by ring))
+      have hp2 : prepFnNorm at' Pt C.H C.Jsp C.Kin (fun x => 2 * μt * refF0U ν (y.β t) x) (fun _ => 0) ≤
+          2 * Nprof.eval at' * Pt ^ 2 := by
+        have hrewU : (fun x => 2 * μt * refF0U ν (y.β t) x) = fun x => (2 * μt * Pt ^ (3 / 2 : ℝ)) * (refF0U ν (y.β t) x / Pt ^ (3 / 2 : ℝ)) := by
+          funext x; field_simp [(Real.rpow_pos_of_pos hPt0 (3 / 2 : ℝ)).ne']
+        have hrewV : (fun _ : ℝ => (0 : ℝ)) = fun _ => (2 * μt * Pt ^ (3 / 2 : ℝ)) * (0 : ℝ) := by funext _; ring
+        rw [hrewU]; conv_lhs => arg 7; rw [hrewV]
+        have hsm := prepFnNorm_smul_le (a := at') (H := C.H) (c := 2 * μt * Pt ^ (3 / 2 : ℝ)) hPt0.le (hcut_nn t ht).1 hfin_F0
+        rw [abs_of_nonneg (by positivity)] at hsm
+        have hF0_le : prepFnNorm at' Pt C.H C.Jsp C.Kin (fun x => refF0U ν (y.β t) x / Pt ^ (3 / 2 : ℝ)) (fun _ => 0) ≤ Nprof.eval at' := by
+          have h1 := hp32_t.1
+          linarith only [h1, prepFnNorm_nonneg (a := at') (H := C.H) (J := C.Jsp) (K := C.Kin) hPt0.le (hcut_nn t ht).1
+              (fun x => refSdotU ν (y.β t) x / Pt ^ (3 / 2 : ℝ)) (fun x => refSdotV ν (y.β t) x / Pt ^ (3 / 2 : ℝ)),
+            prepFnNorm_nonneg (a := at') (H := C.H) (J := C.Jsp) (K := C.Kin) hPt0.le (hcut_nn t ht).1
+              (fun _ => 0) (fun x => (profW ν (y.β t) x - (calW (y.β t) + 2 * 0)) / Pt ^ (3 / 2 : ℝ))]
+        have hP32_2 : Pt ^ (3 / 2 : ℝ) ≤ Pt ^ 2 := by
+          rw [show Pt ^ 2 = Pt ^ (2 : ℝ) by norm_cast]; exact Real.rpow_le_rpow_of_exponent_le hPt1 (by norm_num)
+        have hsc_le : 2 * μt * Pt ^ (3 / 2 : ℝ) ≤ 2 * Pt ^ 2 := by nlinarith only [hμt_nn, hμt_le1, hP32_2, Real.rpow_nonneg hPt0.le (3 / 2 : ℝ)]
+        exact hsm.trans ((mul_le_mul hsc_le hF0_le (prepFnNorm_nonneg hPt0.le (hcut_nn t ht).1 _ _) (by positivity)).trans_eq (by ring))
+      have hadd := prepFnNorm_add_le_two (a := at') (H := C.H) hPt0.le (hcut_nn t ht).1 hmem1U hmem1V hmem2U hmem2V hfin1 hfin2
+      have hrewV : (fun x => 2 * at' * refFaV ν (y.β t) x + 0) = fun x => 2 * at' * refFaV ν (y.β t) x := by funext x; ring
+      rw [hrewV] at hadd
+      have hNs_eq : N_s.eval at' = 4 * ((1 + at') * (N34.eval at' + Nprof.eval at')) := by
+        dsimp only [N_s]; simp only [PosPoly.eval_mul, PosPoly.eval_add, PosPoly.eval_const, eval_posOneAdd]
+      rw [hNs_eq]
+      have hN34_nn := N34.eval_nonneg hat0.le; have hNp_nn := Nprof.eval_nonneg hat0.le
+      have hcoef : 2 * (2 * at' * N34.eval at' + 2 * Nprof.eval at') ≤ 4 * ((1 + at') * (N34.eval at' + Nprof.eval at')) := by
+        nlinarith only [hat0, hN34_nn, hNp_nn]
+      have hmul := mul_le_mul_of_nonneg_right hcoef (sq_nonneg Pt)
+      linarith only [hadd, hp1, hp2, hmul]
+    · intro x hx
+      have htri := abs_add_le (2 * at' * refFaU ν (y.β t) x) (2 * μt * refF0U ν (y.β t) x)
+      have h1 := hpt1 x hx; have h2 := hpt2 x hx; rw [abs_zero, add_zero] at h2
+      have hNc_nn := Ncol.eval_nonneg hat0.le; have hNp_nn := Nprof.eval_nonneg hat0.le
+      have hP2_nn : 0 ≤ Pt ^ 2 * (1 + x) ^ 2 := by positivity
+      have hcoef : 2 * at' * Ncol.eval at' + 2 * Nprof.eval at' ≤ 2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') := by
+        nlinarith only [hat0, hNc_nn, hNp_nn]
+      have hmul := mul_le_mul_of_nonneg_right hcoef hP2_nn
+      linarith only [htri, h1, h2, hmul]
+  have hGt_pr_bds : ∀ t ∈ Icc s₀ s₁,
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t)
+      IsPrepFinite Pt C.Jsp C.Kin (Gu_t t) (Gv_t t) ∧
+      prepFnNorm at' Pt C.H C.Jsp C.Kin (Gu_t t) (Gv_t t) ≤ N_t.eval at' * Real.exp (1 * at') ∧
+      ∀ x ≥ 0, |Gu_t t x| + |Gv_t t x| ≤ N_t.eval at' * Real.exp (1 * at') * Pt ^ (0 : ℝ) * (1 + x) ^ 2 := fun t ht => by
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let μt := refMu ν (y.β t)
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat0 : 0 < at' := by linarith only [hFt.1]
+    have hPt0 : 0 < Pt := by linarith only [hFt.2.2.2.1]
+    have hk_le : |y.k t| ≤ tp.K.eval at' := by
+      have h1 : |y.k t| ≤ tp.K.eval at' * deltaScale M₀ ρ at' (y.β t) := (hTube t ht hβt).2.2.2.2.1
+      exact h1.trans (mul_le_of_le_one_right (tp.K.eval_nonneg hat0.le) (hsc_all t ht).2.2.2.2.1)
+    have hP2_exp : Pt ^ 2 ≤ NrpP2.eval at' * Real.exp (1 * at') := by
+      have h1 := (hrpP2 (y.β t) ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))))).2.2.1
+      rw [show Pt ^ (2 : ℝ) = Pt ^ 2 by norm_cast, show (2 / 2 : ℝ) = 1 by norm_num] at h1; exact h1
+    have hNt_eq : N_t.eval at' = 4 * ((1 + at') * tp.K.eval at') * (N34.eval at' + Nprof.eval at' + Ncol.eval at') * NrpP2.eval at' := by
+      dsimp only [N_t]; simp only [PosPoly.eval_mul, PosPoly.eval_add, PosPoly.eval_const, eval_posOneAdd]
+    have hgb := hgt_bds t ht
+    have hfin_base : IsPrepFinite Pt C.Jsp C.Kin
+        (fun x => 2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x)
+        (fun x => 2 * at' * refFaV ν (y.β t) x) :=
+      isPrepFinite_of_poly_bound (k := 2) (by have := Ncol.eval_nonneg hat0.le; have := Nprof.eval_nonneg hat0.le; positivity)
+        (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1 hgb.2
+    have hGu_eq : Gu_t t = fun x => y.k t * (2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x) := by
+      funext x; dsimp only [Gu_t, at', μt]; rw [ite_eq_left ht]
+    have hGv_eq : Gv_t t = fun x => y.k t * (2 * at' * refFaV ν (y.β t) x) := by
+      funext x; dsimp only [Gv_t, at']; rw [ite_eq_left ht]
+    have hN34_nn := N34.eval_nonneg hat0.le; have hNp_nn := Nprof.eval_nonneg hat0.le
+    have hNc_nn := Ncol.eval_nonneg hat0.le; have hK_nn := tp.K.eval_nonneg hat0.le
+    have hNrp_nn := NrpP2.eval_nonneg hat0.le
+    have henv : ∀ x ≥ 0, |Gu_t t x| + |Gv_t t x| ≤ N_t.eval at' * Real.exp (1 * at') * Pt ^ (0 : ℝ) * (1 + x) ^ 2 := fun x hx => by
+      rw [hGu_eq, hGv_eq, Real.rpow_zero, mul_one, abs_mul, abs_mul, ← mul_add]
+      have hgb2 : |2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x| + |2 * at' * refFaV ν (y.β t) x| ≤
+          2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') * Pt ^ 2 * (1 + x) ^ 2 := hgb.2 x hx
+      have h1 := mul_le_mul hk_le hgb2 (add_nonneg (abs_nonneg _) (abs_nonneg _)) hK_nn
+      have h2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hP2_exp
+        (show 0 ≤ tp.K.eval at' * (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at')) by positivity)) (sq_nonneg (1 + x))
+      have h12 : |y.k t| * (|2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x| + |2 * at' * refFaV ν (y.β t) x|) ≤
+          tp.K.eval at' * (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at')) * (NrpP2.eval at' * Real.exp (1 * at')) * (1 + x) ^ 2 := by
+        linarith only [h1, h2]
+      refine h12.trans ?_; rw [hNt_eq]
+      have hnn1 : 0 ≤ 2 * (1 + at') * tp.K.eval at' * (Ncol.eval at' + Nprof.eval at') * NrpP2.eval at' * Real.exp (1 * at') * (1 + x) ^ 2 := by positivity
+      have hnn2 : 0 ≤ 4 * (1 + at') * tp.K.eval at' * N34.eval at' * NrpP2.eval at' * Real.exp (1 * at') * (1 + x) ^ 2 := by positivity
+      linarith only [hnn1, hnn2]
+    refine ⟨isPrepFinite_of_poly_bound (M := N_t.eval at' * Real.exp (1 * at')) (k := 2) (by have := N_t.eval_nonneg hat0.le; positivity)
+        (by norm_num; linarith only [C.hJsp]) (hcut_nn t ht).1 (fun x hx => by have := henv x hx; rwa [Real.rpow_zero, mul_one] at this), ?_, henv⟩
+    rw [hGu_eq, hGv_eq]
+    have hsm := prepFnNorm_smul_le (a := at') (H := C.H) (c := y.k t) hPt0.le (hcut_nn t ht).1 hfin_base
+    have hNs_eq : N_s.eval at' = 4 * ((1 + at') * (N34.eval at' + Nprof.eval at')) := by
+      dsimp only [N_s]; simp only [PosPoly.eval_mul, PosPoly.eval_add, PosPoly.eval_const, eval_posOneAdd]
+    have h1 : |y.k t| * (N_s.eval at' * Pt ^ 2) ≤ tp.K.eval at' * (N_s.eval at' * (NrpP2.eval at' * Real.exp (1 * at'))) :=
+      mul_le_mul hk_le (mul_le_mul_of_nonneg_left hP2_exp (N_s.eval_nonneg hat0.le))
+        (mul_nonneg (N_s.eval_nonneg hat0.le) (sq_nonneg Pt)) hK_nn
+    refine (hsm.trans ((mul_le_mul_of_nonneg_left hgb.1 (abs_nonneg (y.k t))).trans h1)).trans ?_
+    rw [hNt_eq, hNs_eq]
+    have hnn : 0 ≤ 4 * ((1 + at') * tp.K.eval at') * Ncol.eval at' * NrpP2.eval at' * Real.exp (1 * at') := by positivity
+    linarith only [hnn]
+  have hpr_t := (hpr y s₀ s₁ Gu_t Gv_t hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hβ₀)))))
+    hH1 hGu_t_m hGv_t_m hGt_pr_bds s hs hβs).1
+  let vsU : ℝ → ℝ := fun x => 2 * as * refFaU ν (y.β s) x + 2 * μs * refF0U ν (y.β s) x
+  let vsV : ℝ → ℝ := fun x => 2 * as * refFaV ν (y.β s) x
+  have hvsU_m : Measurable vsU := by
+    have hFaU_m : Measurable (refFaU ν (y.β s)) := by
+      have heq : (fun x => if s ∈ Icc s₀ s₁ then refFaU ν (y.β s) x else 0) = refFaU ν (y.β s) := by funext x; rw [ite_eq_left hs]
+      rw [← heq]; exact hreg_all.hm_FaU.comp (measurable_const.prodMk measurable_id)
+    have hF0U_m : Measurable (refF0U ν (y.β s)) := by
+      have heq : (fun x => if s ∈ Icc s₀ s₁ then refF0U ν (y.β s) x else 0) = refF0U ν (y.β s) := by funext x; rw [ite_eq_left hs]
+      rw [← heq]; exact hreg_all.hm_F0U.comp (measurable_const.prodMk measurable_id)
+    exact (measurable_const.mul hFaU_m).add (measurable_const.mul hF0U_m)
+  have hvsV_m : Measurable vsV := by
+    have hFaV_m : Measurable (refFaV ν (y.β s)) := by
+      have heq : (fun x => if s ∈ Icc s₀ s₁ then refFaV ν (y.β s) x else 0) = refFaV ν (y.β s) := by funext x; rw [ite_eq_left hs]
+      rw [← heq]; exact hreg_all.hm_FaV.comp (measurable_const.prodMk measurable_id)
+    exact measurable_const.mul hFaV_m
+  have hvs_bds := hgt_bds s hs
+  have hvs_memU : MemLp (fun x => (vsU x : ℂ)) 2 (ouMeasure as) :=
+    memLp_ouMeasure_of_poly_bound (M := 2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2) has0 2 hvsU_m
+      fun x hx => by linarith only [hvs_bds.2 x hx, abs_nonneg (vsV x)]
+  have hvs_memV : MemLp (fun x => (vsV x : ℂ)) 2 (ouMeasure as) :=
+    memLp_ouMeasure_of_poly_bound (M := 2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2) has0 2 hvsV_m
+      fun x hx => by linarith only [hvs_bds.2 x hx, abs_nonneg (vsU x)]
+  have hvs_fin_in : IsPrepFinite Ps C.Jsp C.Kin vsU vsV :=
+    isPrepFinite_of_poly_bound (k := 2) (by have := Ncol.eval_nonneg has0.le; have := Nprof.eval_nonneg has0.le; positivity)
+      (by norm_num; linarith only [C.hJsp]) (hcut_nn s hs).1 hvs_bds.2
+  have hvs_fin_out : IsPrepFinite Ps C.Jsp C.Kout vsU vsV :=
+    isPrepFinite_of_poly_bound (k := 2) (by have := Ncol.eval_nonneg has0.le; have := Nprof.eval_nonneg has0.le; positivity)
+      (by norm_num; linarith only [C.hJsp]) (hcut_nn s hs).2 hvs_bds.2
+  have hvs_prep_out : prepFnNorm as Ps C.H C.Jsp C.Kout vsU vsV ≤ N_s.eval as * Ps ^ 2 :=
+    (prepFnNorm_mono_cut hPs1 C.Kin_le_Kout (isPrepFinite_bddAbove_2 hvs_fin_in)).trans hvs_bds.1
+  let vsH : H2Space as := (R10.toLpOU as (fun x => (vsU x : ℂ)), R10.toLpOU as (fun x => (vsV x : ℂ)))
+  have hvs_op : ∀ τ : ℝ, Ss.augYNorm C.M (Ss.splitKernel τ (vsH, 0)) ≤ kY τ * (N_s.eval as * Ps ^ 2) ∧
+      ‖(Ss.splitKernel τ (vsH, 0)).1‖ ≤ kX τ * (N_s.eval as * Ps ^ 2) := fun τ => by
+    have h1 := hk_op τ vsH vsU vsV hvsU_m hvsV_m hvs_fin_out
+      (by dsimp only [vsH]; rw [R10.toLpOU_eq_of_memLp hvs_memU]; exact hvs_memU.coeFn_toLp)
+      (by dsimp only [vsH]; rw [R10.toLpOU_eq_of_memLp hvs_memV]; exact hvs_memV.coeFn_toLp)
+    exact ⟨h1.1.trans (mul_le_mul_of_nonneg_left hvs_prep_out (hk_nn τ).1),
+      h1.2.trans (mul_le_mul_of_nonneg_left hvs_prep_out (hk_nn τ).2)⟩
+  let f_s : ℝ → AugSpace as := fun t =>
+    (((Js / y.factorJ ν ρ s₀ t * y.k t : ℝ)) : ℂ) • Ss.splitKernel (s - t) (vsH, 0)
+  have hPhi_dom : ∀ j ∈ unstableModes, Ss.PhiAug j ∈ SemigroupReal.augDom Ds.ha := fun j _ =>
+    Submodule.mem_prod.mpr ⟨Submodule.sub_mem _ (Ss.phi j).2 (Submodule.smul_mem _ _ Ss.hFa_dom), Submodule.mem_top⟩
+  have hne_ae : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)), s - t ≠ 0 := by
+    have hsing : volume ({s} : Set ℝ) = 0 := Real.volume_singleton
+    have h1 : ∀ᵐ t ∂volume, t ∉ ({s} : Set ℝ) := by rw [ae_iff]; simp [hsing]
+    filter_upwards [ae_restrict_of_ae h1] with t ht hst; exact ht (by simp [sub_eq_zero.mp hst])
+  have hfs_m : AEStronglyMeasurable f_s (volume.restrict (Icc s₀ s₁)) := by
+    have hsc : AEStronglyMeasurable (fun t => (((Js / y.factorJ ν ρ s₀ t * y.k t : ℝ)) : ℂ)) (volume.restrict (Icc s₀ s₁)) := by
+      have hk_m : AEStronglyMeasurable y.k (volume.restrict (Icc s₀ s₁)) :=
+        hreg_all.hm_k.aestronglyMeasurable.congr (by filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht; rw [ite_eq_left ht])
+      exact Complex.continuous_ofReal.comp_aestronglyMeasurable
+        (((continuousOn_const.div hcJ fun t _ => (Real.exp_pos _).ne').aestronglyMeasurable measurableSet_Icc).mul hk_m)
+    exact hsc.smul (aestronglyMeasurable_splitKernel_of Ss s measurableSet_Icc aestronglyMeasurable_const)
+  have hfs_dom_ae : ∀ᵐ t ∂(volume.restrict (Icc s₀ s₁)), R10.pairFormDomain Ds.ha (f_s t).1 := by
+    filter_upwards [hne_ae] with t hne; exact (splitKernel_mem_pairFormDomain Ss hPhi_dom hne _).smul _
+  have hfs_Y_m := aestronglyMeasurable_augYNorm_of_aestronglyMeasurable Ss C
+    (by linarith only [hPs8]) (by linarith only [hPs8, innerC0_bounds.2]) hfs_m hfs_dom_ae
+  have hfs_X_m : AEStronglyMeasurable (fun t => ‖(f_s t).1‖) (volume.restrict (Icc s₀ s₁)) :=
+    (continuous_fst.comp_aestronglyMeasurable hfs_m).norm
+  have hk_near : ∀ t ∈ Icc s₀ s₁, |refA ν (y.β t) - as| ≤ 1 → |y.k t| ≤ NK_near.eval as * Δs := fun t ht hnear => by
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t); let Δt := deltaScale M₀ ρ at' (y.β t)
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat0 : 0 < at' := by linarith only [hFt.1]
+    have hβt0 : 0 < y.β t := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))]
+    have hΔt0 : 0 < Δt := mul_pos (PosPoly.eval_pos M₀ hat0.le) (Real.rpow_pos_of_pos hβt0 _)
+    have hat_le : at' ≤ as + 1 := by linarith only [(abs_le.mp hnear).2]
+    have hK_le : tp.K.eval at' ≤ (2 : ℝ) ^ tp.K.deg * tp.K.eval as :=
+      (tp.K.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le tp.K has1)
+    have hM0_t : M₀.eval at' ≤ (2 : ℝ) ^ M₀.deg * M₀.eval as :=
+      (M₀.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le M₀ has1)
+    have hNrp_t : NrpΔ.eval at' ≤ (2 : ℝ) ^ NrpΔ.deg * NrpΔ.eval as :=
+      (NrpΔ.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le NrpΔ has1)
+    have hβt_rp := (hrpΔ (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))))).1
+    have hβs_rp := (hrpΔ (y.β s) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs)))))).2.1
+    have hexp_near : Real.exp ((1 - pExp ρ) / 2 * at') ≤ Real.exp (|1 - pExp ρ| / 2) * Real.exp ((1 - pExp ρ) / 2 * as) := by
+      rw [← Real.exp_add]; apply Real.exp_le_exp.mpr
+      have h1 : (1 - pExp ρ) / 2 * (at' - as) ≤ |1 - pExp ρ| / 2 := by
+        have := abs_mul ((1 - pExp ρ) / 2) (at' - as)
+        have hle : |(1 - pExp ρ) / 2| * |at' - as| ≤ |1 - pExp ρ| / 2 := by
+          rw [abs_div, abs_two]; exact mul_le_of_le_one_right (by positivity) hnear
+        linarith only [(le_abs_self _).trans (this ▸ hle)]
+      linarith only [h1]
+    have hM0_lo : M₀.coeff 0 ≤ M₀.eval as := by
+      have h0 : 0 ∈ Finset.range (M₀.deg + 1) := Finset.mem_range.mpr (Nat.succ_pos _)
+      simpa [PosPoly.eval] using Finset.single_le_sum (fun j _ => mul_nonneg (M₀.nonneg j) (pow_nonneg has0.le j)) h0
+    have hΔt_le : Δt ≤ NΔ_near.eval as * Δs := by
+      have h1 : (y.β t) ^ (1 - pExp ρ) ≤ Real.exp (|1 - pExp ρ| / 2) * NrpΔ.eval at' * NrpΔ.eval as * (y.β s) ^ (1 - pExp ρ) := by
+        have hA := hβt_rp.trans (mul_le_mul_of_nonneg_left hexp_near (NrpΔ.eval_nonneg hat0.le))
+        have hB := mul_le_mul_of_nonneg_left hβs_rp (show 0 ≤ NrpΔ.eval at' * Real.exp (|1 - pExp ρ| / 2) by have := NrpΔ.eval_nonneg hat0.le; positivity)
+        have hC : Real.exp (|1 - pExp ρ| / 2) * NrpΔ.eval at' * (NrpΔ.eval as * (y.β s) ^ (1 - pExp ρ)) =
+            Real.exp (|1 - pExp ρ| / 2) * NrpΔ.eval at' * NrpΔ.eval as * (y.β s) ^ (1 - pExp ρ) := by ring
+        linarith only [hA, hB, hC]
+      have h2 : M₀.eval at' * (y.β t) ^ (1 - pExp ρ) ≤
+          (2 : ℝ) ^ (M₀.deg + NrpΔ.deg) * Real.exp (|1 - pExp ρ| / 2) * M₀.eval as * (NrpΔ.eval as * NrpΔ.eval as) * (y.β s) ^ (1 - pExp ρ) := by
+        have hA := mul_le_mul hM0_t h1 (Real.rpow_nonneg hβt0.le _) (by have := M₀.eval_nonneg has0.le; positivity)
+        have hB := mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hNrp_t (NrpΔ.eval_nonneg has0.le))
+          (show 0 ≤ (2 : ℝ) ^ M₀.deg * M₀.eval as * Real.exp (|1 - pExp ρ| / 2) by have := M₀.eval_nonneg has0.le; positivity)
+        have hC := mul_le_mul_of_nonneg_right hB (Real.rpow_nonneg hβs0.le (1 - pExp ρ))
+        rw [pow_add]; linarith only [hA, hC]
+      have h3 : (y.β s) ^ (1 - pExp ρ) ≤ (M₀.coeff 0)⁻¹ * Δs := by
+        dsimp only [Δs]; unfold deltaScale; rw [← mul_assoc]
+        refine le_mul_of_one_le_left (Real.rpow_nonneg hβs0.le _) ?_
+        rw [← div_eq_inv_mul, one_le_div M₀.pos_zero]; exact hM0_lo
+      have hNΔ_eq : NΔ_near.eval as = CΔ * (2 : ℝ) ^ (M₀.deg + NrpΔ.deg) * (M₀.eval as * (NrpΔ.eval as * NrpΔ.eval as)) := by
+        dsimp only [NΔ_near]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+      rw [hNΔ_eq]; dsimp only [CΔ]
+      have h4 := mul_le_mul_of_nonneg_left h3
+        (show 0 ≤ (2 : ℝ) ^ (M₀.deg + NrpΔ.deg) * Real.exp (|1 - pExp ρ| / 2) * M₀.eval as * (NrpΔ.eval as * NrpΔ.eval as) by
+          have := M₀.eval_nonneg has0.le; have := NrpΔ.eval_nonneg has0.le; positivity)
+      change M₀.eval at' * (y.β t) ^ (1 - pExp ρ) ≤ _
+      linarith only [h2, h4]
+    have hk_t : |y.k t| ≤ tp.K.eval at' * Δt := (hTube t ht hβt).2.2.2.2.1
+    have hNK_eq : NK_near.eval as = (2 : ℝ) ^ tp.K.deg * tp.K.eval as * NΔ_near.eval as := by
+      dsimp only [NK_near]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+    rw [hNK_eq]
+    have h1 := mul_le_mul hK_le hΔt_le hΔt0.le (by have := tp.K.eval_nonneg has0.le; positivity)
+    linarith only [hk_t, h1]
+  have hk_far_sc : ∀ t ∈ Icc s₀ s₁, 1 < |refA ν (y.β t) - as| →
+      Js / y.factorJ ν ρ s₀ t * |y.k t| ≤ (CK * C_J * Ps ^ (-6 : ℝ)) * Real.exp (σop * as * |s - t|) := fun t ht hfar => by
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t)
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))) ν hν
+    have hat50 : 50000 ≤ at' := hFt.1
+    have hat0 : 0 < at' := by linarith only [hat50]
+    have hk_le : |y.k t| ≤ CK * (1 + max as at') ^ tp.K.deg := by
+      have h1 : |y.k t| ≤ tp.K.eval at' := by
+        have h' : |y.k t| ≤ tp.K.eval at' * deltaScale M₀ ρ at' (y.β t) := (hTube t ht hβt).2.2.2.2.1
+        exact h'.trans (mul_le_of_le_one_right (tp.K.eval_nonneg hat0.le) (hsc_all t ht).2.2.2.2.1)
+      have h2 : tp.K.eval at' ≤ (∑ j ∈ Finset.range (tp.K.deg + 1), tp.K.coeff j) * (1 + at') ^ tp.K.deg := by
+        unfold PosPoly.eval; rw [Finset.sum_mul]
+        refine Finset.sum_le_sum fun j hj => ?_
+        have hjd : j ≤ tp.K.deg := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        have hpow : at' ^ j ≤ (1 + at') ^ tp.K.deg :=
+          (pow_le_pow_left₀ hat0.le (by linarith only [hat0]) j).trans (pow_le_pow_right₀ (by linarith only [hat0]) hjd)
+        exact mul_le_mul_of_nonneg_left hpow (tp.K.nonneg j)
+      have h3 : (1 + at') ^ tp.K.deg ≤ (1 + max as at') ^ tp.K.deg :=
+        pow_le_pow_left₀ (by linarith only [hat0]) (by linarith only [le_max_right as at']) _
+      have hsum_le : ∑ j ∈ Finset.range (tp.K.deg + 1), tp.K.coeff j ≤ CK := by dsimp only [CK]; linarith
+      exact h1.trans (h2.trans (mul_le_mul hsum_le h3 (pow_nonneg (by linarith only [hat0]) _) hCK_pos.le))
+    have habs := hAbs_J hρ rfl hpath1 hs ht (by linarith only [has50]) (by linarith only [hat50]) hfar
+    rw [Real.rpow_natCast, zero_mul, Real.exp_zero, mul_one] at habs
+    have hexp_sp : Real.exp (σop / 2 * as * |s - t|) = Real.exp (σop * as * |s - t|) * Real.exp (-(σop / 2 * as * |s - t|)) := by
+      rw [← Real.exp_add]; congr 1; ring
+    have h1 := mul_le_mul (hJ_s t ht).2.1 hk_le (abs_nonneg (y.k t)) (Real.exp_pos _).le
+    rw [hexp_sp] at h1
+    calc Js / y.factorJ ν ρ s₀ t * |y.k t|
+        ≤ CK * (Real.exp (-(σop / 2 * as * |s - t|)) * (1 + max as at') ^ tp.K.deg) * Real.exp (σop * as * |s - t|) := by
+          linarith only [h1]
+      _ ≤ CK * (C_J * Ps ^ (-6 : ℝ)) * Real.exp (σop * as * |s - t|) :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left habs hCK_pos.le) (Real.exp_pos _).le
+      _ = (CK * C_J * Ps ^ (-6 : ℝ)) * Real.exp (σop * as * |s - t|) := by ring
+  have hk_glob_sc : ∀ t ∈ Icc s₀ s₁,
+      Js / y.factorJ ν ρ s₀ t * |y.k t| ≤ (8 * NK_near.eval as * Δs + CK * C_J * Ps ^ (-6 : ℝ)) * Real.exp (σop * as * |s - t|) := fun t ht => by
+    rcases le_or_gt |refA ν (y.β t) - as| 1 with hnear | hfar
+    · have h1 := mul_le_mul ((hJ_s t ht).2.2.1 hnear) (hk_near t ht hnear) (abs_nonneg (y.k t)) (by norm_num)
+      have hexp1 : 1 ≤ Real.exp (σop * as * |s - t|) := Real.one_le_exp (by positivity)
+      have h2 := le_mul_of_one_le_right (show 0 ≤ 8 * NK_near.eval as * Δs by have := NK_near.eval_nonneg has0.le; positivity) hexp1
+      have hnn : 0 ≤ CK * C_J * Ps ^ (-6 : ℝ) * Real.exp (σop * as * |s - t|) := by positivity
+      linarith only [h1, h2, hnn]
+    · have h1 := hk_far_sc t ht hfar
+      have hnn : 0 ≤ 8 * NK_near.eval as * Δs * Real.exp (σop * as * |s - t|) := by
+        have := NK_near.eval_nonneg has0.le; positivity
+      linarith only [h1, hnn]
+  have hk0_Y : Integrable (fun τ => Real.exp (σop * as * |τ|) * kY τ) := by simpa [pow_zero, one_mul] using (hk_mom 0).1
+  have hk0_X : Integrable (fun τ => Real.exp (σop * as * |τ|) * kX τ) := by simpa [pow_zero, one_mul] using (hk_mom 0).2.1
+  have hfs_Y_int : IntegrableOn (fun t => Ss.augYNorm C.M (f_s t)) (Icc s₀ s₁) := by
+    refine (((hk0_Y.comp_sub_left s).integrableOn (s := Icc s₀ s₁)).const_mul
+      ((8 * NK_near.eval as * Δs + CK * C_J * Ps ^ (-6 : ℝ)) * (N_s.eval as * Ps ^ 2))).mono' hfs_Y_m ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc, hne_ae] with t ht hne
+    rw [Real.norm_of_nonneg (augYNorm_nonneg_of Ss C.M _)]
+    have hsc := augYNorm_smul_le_of Ss C.M (((Js / y.factorJ ν ρ s₀ t * y.k t : ℝ)) : ℂ)
+      (splitKernel_mem_pairFormDomain Ss hPhi_dom hne (vsH, 0))
+    rw [Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos (hJ_s t ht).1] at hsc
+    have h1 := hsc.trans (mul_le_mul (hk_glob_sc t ht) (hvs_op (s - t)).1 (augYNorm_nonneg_of Ss C.M _) (by have := NK_near.eval_nonneg has0.le; positivity))
+    linarith only [h1]
+  have hfs_X_int : IntegrableOn (fun t => ‖(f_s t).1‖) (Icc s₀ s₁) := by
+    refine (((hk0_X.comp_sub_left s).integrableOn (s := Icc s₀ s₁)).const_mul
+      ((8 * NK_near.eval as * Δs + CK * C_J * Ps ^ (-6 : ℝ)) * (N_s.eval as * Ps ^ 2))).mono' hfs_X_m ?_
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    rw [Real.norm_of_nonneg (norm_nonneg _), Prod.smul_fst, norm_smul, Complex.norm_real, Real.norm_eq_abs,
+      abs_mul, abs_of_pos (hJ_s t ht).1]
+    have h1 := mul_le_mul (hk_glob_sc t ht) (hvs_op (s - t)).2 (norm_nonneg _) (by have := NK_near.eval_nonneg has0.le; positivity)
+    linarith only [h1]
+  have hfs_int := integrableOn_augSpace_of_augYNorm_and_fst Ss C.M hfs_m hfs_Y_int hfs_X_int
+  let fC2 := rawRowKernel PF ρ y s₀ s hβs
+    (fun t x => y.k t * (2 * refA ν (y.β t) * refFaU ν (y.β t) x + 2 * refMu ν (y.β t) * refF0U ν (y.β t) x -
+      2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x))
+    (fun t x => y.k t * (2 * refA ν (y.β t) * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x))
+  let f_t : ℝ → AugSpace as := fun t =>
+    ((Js / y.factorJ ν ρ s₀ t : ℝ) : ℂ) • Ss.splitKernel (s - t)
+      ((R10.toLpOU as (fun x => (Gu_t t x : ℂ)), R10.toLpOU as (fun x => (Gv_t t x : ℂ))), 0)
+  have hfC2_eq_sub : ∀ t ∈ Icc s₀ s₁, fC2 t = f_t t - f_s t := fun t ht => by
+    have hGu_mem : MemLp (fun x => (Gu_t t x : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound (M := N_t.eval (refA ν (y.β t)) * Real.exp (1 * refA ν (y.β t))) has0 2
+        (hGu_t_m.comp (measurable_const.prodMk measurable_id))
+        fun x hx => by have := (hGt_pr_bds t ht).2.2 x hx; rw [Real.rpow_zero, mul_one] at this; linarith only [this, abs_nonneg (Gv_t t x)]
+    have hGv_mem : MemLp (fun x => (Gv_t t x : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound (M := N_t.eval (refA ν (y.β t)) * Real.exp (1 * refA ν (y.β t))) has0 2
+        (hGv_t_m.comp (measurable_const.prodMk measurable_id))
+        fun x hx => by have := (hGt_pr_bds t ht).2.2 x hx; rw [Real.rpow_zero, mul_one] at this; linarith only [this, abs_nonneg (Gu_t t x)]
+    have hU_sub : (fun x => ((y.k t * (2 * refA ν (y.β t) * refFaU ν (y.β t) x + 2 * refMu ν (y.β t) * refF0U ν (y.β t) x -
+        2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x) : ℝ) : ℂ)) =
+        fun x => (Gu_t t x : ℂ) + ((-(y.k t) : ℝ) : ℂ) * (vsU x : ℂ) := by
+      funext x; dsimp only [Gu_t, vsU]; rw [ite_eq_left ht]; push_cast; ring
+    have hV_sub : (fun x => ((y.k t * (2 * refA ν (y.β t) * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x) : ℝ) : ℂ)) =
+        fun x => (Gv_t t x : ℂ) + ((-(y.k t) : ℝ) : ℂ) * (vsV x : ℂ) := by
+      funext x; dsimp only [Gv_t, vsV]; rw [ite_eq_left ht]; push_cast; ring
+    let src_t : H2Space as := (R10.toLpOU as (fun x => (Gu_t t x : ℂ)), R10.toLpOU as (fun x => (Gv_t t x : ℂ)))
+    have hsrc : ((R10.toLpOU as (fun x => ((y.k t * (2 * refA ν (y.β t) * refFaU ν (y.β t) x + 2 * refMu ν (y.β t) * refF0U ν (y.β t) x -
+          2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x) : ℝ) : ℂ)),
+        R10.toLpOU as (fun x => ((y.k t * (2 * refA ν (y.β t) * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x) : ℝ) : ℂ))) : H2Space as) =
+        src_t + ((-(y.k t) : ℝ) : ℂ) • vsH := by
+      refine Prod.ext ?_ ?_
+      · show R10.toLpOU as _ = src_t.1 + ((-(y.k t) : ℝ) : ℂ) • vsH.1
+        rw [hU_sub, toLpOU_add_of_memLp hGu_mem (hvs_memU.const_mul _), toLpOU_smul_of_memLp _ hvs_memU]
+      · show R10.toLpOU as _ = src_t.2 + ((-(y.k t) : ℝ) : ℂ) • vsH.2
+        rw [hV_sub, toLpOU_add_of_memLp hGv_mem (hvs_memV.const_mul _), toLpOU_smul_of_memLp _ hvs_memV]
+    have hpair_add : (src_t + ((-(y.k t) : ℝ) : ℂ) • vsH, (0 : ℂ)) =
+        (src_t, (0 : ℂ)) + ((-(y.k t) : ℝ) : ℂ) • (vsH, (0 : ℂ)) := by ext <;> simp
+    dsimp only [fC2, rawRowKernel, f_t, f_s]
+    change ((Js / y.factorJ ν ρ s₀ t : ℝ) : ℂ) • Ss.splitKernel (s - t) (_, (0 : ℂ)) =
+      ((Js / y.factorJ ν ρ s₀ t : ℝ) : ℂ) • Ss.splitKernel (s - t) (src_t, (0 : ℂ)) -
+      (((Js / y.factorJ ν ρ s₀ t * y.k t : ℝ)) : ℂ) • Ss.splitKernel (s - t) (vsH, (0 : ℂ))
+    rw [hsrc, hpair_add, splitKernel_add, splitKernel_smul, smul_add, smul_smul]
+    rw [show (((Js / y.factorJ ν ρ s₀ t : ℝ)) : ℂ) * ((-(y.k t) : ℝ) : ℂ) = -(((Js / y.factorJ ν ρ s₀ t * y.k t : ℝ)) : ℂ) by push_cast; ring,
+      neg_smul, ← sub_eq_add_neg]
+  have hsub : Icc s₀ s ⊆ Icc s₀ s₁ := Icc_subset_Icc_right hs.2
+  have hfC2_int : IntegrableOn fC2 (Icc s₀ s) :=
+    (hpr_t.1.sub (hfs_int.mono_set hsub)).congr_fun (fun t ht => (hfC2_eq_sub t (hsub ht)).symm) measurableSet_Icc
+  have hfC2_X_m : AEStronglyMeasurable (fun t => ‖(fC2 t).1‖) (volume.restrict (Icc s₀ s)) :=
+    (continuous_fst.comp_aestronglyMeasurable hfC2_int.aestronglyMeasurable).norm
+  have htri_X_ae : ∀ᵐ t ∂(volume.restrict (Icc s₀ s)), ‖(fC2 t).1‖ ≤ ‖(f_t t).1‖ + ‖(f_s t).1‖ := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    rw [hfC2_eq_sub t (hsub ht)]; exact norm_sub_le (f_t t).1 (f_s t).1
+  have hfC2_X_int : IntegrableOn (fun t => ‖(fC2 t).1‖) (Icc s₀ s) :=
+    (hpr_t.2.1.add (hfs_X_int.mono_set hsub)).mono' hfC2_X_m
+      (htri_X_ae.mono fun t ht => by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact ht)
+  -- Split `Icc s₀ s = nearSet ∪ farSet`
+  let nearSet : Set ℝ := Icc s₀ s ∩ {t | |refA ν (y.β t) - as| ≤ 1}
+  let farSet : Set ℝ := Icc s₀ s ∩ {t | 1 < |refA ν (y.β t) - as|}
+  have hnear_m : MeasurableSet nearSet := by
+    let g : ℝ → ℝ := (Icc s₀ s₁).piecewise (fun t => |refA ν (y.β t) - as|) (fun _ => 2)
+    have hg_m : Measurable g := ((hca.sub continuousOn_const).abs).measurable_piecewise continuousOn_const measurableSet_Icc
+    have heq : nearSet = Icc s₀ s ∩ g ⁻¹' Iic 1 := by
+      ext t; simp only [nearSet, mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_Iic, g]
+      exact ⟨fun ⟨ht, h1⟩ => ⟨ht, by simpa [Set.piecewise, hsub ht] using h1⟩,
+        fun ⟨ht, h1⟩ => ⟨ht, by simpa [Set.piecewise, hsub ht] using h1⟩⟩
+    rw [heq]; exact measurableSet_Icc.inter (hg_m measurableSet_Iic)
+  have hfar_m : MeasurableSet farSet := by
+    let g : ℝ → ℝ := (Icc s₀ s₁).piecewise (fun t => |refA ν (y.β t) - as|) (fun _ => 0)
+    have hg_m : Measurable g := ((hca.sub continuousOn_const).abs).measurable_piecewise continuousOn_const measurableSet_Icc
+    have heq : farSet = Icc s₀ s ∩ g ⁻¹' Ioi 1 := by
+      ext t; simp only [farSet, mem_inter_iff, mem_ofPred_eq, mem_preimage, mem_Ioi, g]
+      exact ⟨fun ⟨ht, h1⟩ => ⟨ht, by simpa [Set.piecewise, hsub ht] using h1⟩,
+        fun ⟨ht, h1⟩ => ⟨ht, by simpa [Set.piecewise, hsub ht] using h1⟩⟩
+    rw [heq]; exact measurableSet_Icc.inter (hg_m measurableSet_Ioi)
+  have hunion : Icc s₀ s = nearSet ∪ farSet := by
+    ext t; simp only [nearSet, farSet, mem_union, mem_inter_iff, mem_ofPred_eq]
+    exact ⟨fun ht => (le_or_gt _ 1).imp (And.intro ht) (And.intro ht), fun h => h.elim And.left And.left⟩
+  have hdisj : Disjoint nearSet farSet := Set.disjoint_left.mpr fun t h1 h2 =>
+    not_lt_of_ge (show |refA ν (y.β t) - as| ≤ 1 from h1.2) h2.2
+  have hnear_pt : ∀ᵐ t ∂(volume.restrict nearSet),
+      ‖(fC2 t).1‖ ≤ (8 * NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ * Ps ^ 2 * Δs) *
+        (|s - t| * Real.exp (σop * as * |s - t|) * kX (s - t)) := by
+    filter_upwards [ae_restrict_mem hnear_m] with t ht
+    have ht1 : t ∈ Icc s₀ s₁ := hsub ht.1
+    let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let μt := refMu ν (y.β t)
+    have hlog_le : |Real.log (y.β t) - Real.log (y.β s)| ≤ Cnear * (y.state s).speedE ν ρ * |s - t| := by
+      have h1 := (hsp0_all.2.2.2.2.1 s hs t ht1 ht.2).2.2.2.2; rwa [abs_sub_comm t s] at h1
+    let dU : ℝ → ℝ := fun x => 2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x - vsU x
+    let dV : ℝ → ℝ := fun x => 2 * at' * refFaV ν (y.β t) x - vsV x
+    have hgb_t := hgt_bds t ht1
+    have hU_m : Measurable (fun x => y.k t * dU x) := by
+      have hFaU_m : Measurable (refFaU ν (y.β t)) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaU ν (y.β t) x else 0) = refFaU ν (y.β t) := by funext x; rw [ite_eq_left ht1]
+        rw [← heq]; exact hreg_all.hm_FaU.comp (measurable_const.prodMk measurable_id)
+      have hF0U_m : Measurable (refF0U ν (y.β t)) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then refF0U ν (y.β t) x else 0) = refF0U ν (y.β t) := by funext x; rw [ite_eq_left ht1]
+        rw [← heq]; exact hreg_all.hm_F0U.comp (measurable_const.prodMk measurable_id)
+      exact measurable_const.mul (((measurable_const.mul hFaU_m).add (measurable_const.mul hF0U_m)).sub hvsU_m)
+    have hV_m : Measurable (fun x => y.k t * dV x) := by
+      have hFaV_m : Measurable (refFaV ν (y.β t)) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaV ν (y.β t) x else 0) = refFaV ν (y.β t) := by funext x; rw [ite_eq_left ht1]
+        rw [← heq]; exact hreg_all.hm_FaV.comp (measurable_const.prodMk measurable_id)
+      exact measurable_const.mul ((measurable_const.mul hFaV_m).sub hvsV_m)
+    have hd_pt : ∀ x ≥ 0, |dU x| + |dV x| ≤
+        (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') * Pt ^ 2 +
+          2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2) * (1 + x) ^ 2 := fun x hx => by
+      have h1 := abs_sub (2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x) (vsU x)
+      have h2 := abs_sub (2 * at' * refFaV ν (y.β t) x) (vsV x)
+      linarith only [h1, h2, hgb_t.2 x hx, hvs_bds.2 x hx]
+    have hd_fin : IsPrepFinite Ps C.Jsp C.Kout dU dV :=
+      isPrepFinite_of_poly_bound (k := 2) (by
+        have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht1))))) ν hν
+        have hat0 : 0 < at' := by linarith only [hFt.1]
+        have := Ncol.eval_nonneg hat0.le; have := Nprof.eval_nonneg hat0.le
+        have := Ncol.eval_nonneg has0.le; have := Nprof.eval_nonneg has0.le; positivity)
+        (by norm_num; linarith only [C.hJsp]) (hcut_nn s hs).2 hd_pt
+    have hkd_pt : ∀ x ≥ 0, |y.k t * dU x| + |y.k t * dV x| ≤
+        (|y.k t| * (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') * Pt ^ 2 +
+          2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2)) * (1 + x) ^ 2 := fun x hx => by
+      rw [abs_mul, abs_mul, ← mul_add]
+      have := mul_le_mul_of_nonneg_left (hd_pt x hx) (abs_nonneg (y.k t)); linarith only [this]
+    have hkd_fin : IsPrepFinite Ps C.Jsp C.Kout (fun x => y.k t * dU x) (fun x => y.k t * dV x) :=
+      isPrepFinite_of_poly_bound (k := 2) (by
+        have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht1))))) ν hν
+        have hat0 : 0 < at' := by linarith only [hFt.1]
+        have := Ncol.eval_nonneg hat0.le; have := Nprof.eval_nonneg hat0.le
+        have := Ncol.eval_nonneg has0.le; have := Nprof.eval_nonneg has0.le; positivity)
+        (by norm_num; linarith only [C.hJsp]) (hcut_nn s hs).2 hkd_pt
+    have hmemU : MemLp (fun x => ((y.k t * dU x : ℝ) : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound
+        (M := |y.k t| * (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') * Pt ^ 2 +
+          2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2)) has0 2 hU_m
+        fun x hx => by linarith only [hkd_pt x hx, abs_nonneg (y.k t * dV x)]
+    have hmemV : MemLp (fun x => ((y.k t * dV x : ℝ) : ℂ)) 2 (ouMeasure as) :=
+      memLp_ouMeasure_of_poly_bound
+        (M := |y.k t| * (2 * (1 + at') * (Ncol.eval at' + Nprof.eval at') * Pt ^ 2 +
+          2 * (1 + as) * (Ncol.eval as + Nprof.eval as) * Ps ^ 2)) has0 2 hV_m
+        fun x hx => by linarith only [hkd_pt x hx, abs_nonneg (y.k t * dU x)]
+    have hc2_prep := (h34_c2 (y.β s) (y.β t)
+      ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))
+      ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht1)))))
+      ht.2).1
+    have hd_eqU : dU = fun x => 2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x -
+        2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x := by funext x; dsimp only [dU, vsU]; ring
+    have hd_eqV : dV = fun x => 2 * at' * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x := rfl
+    have hprep_kd : prepFnNorm as Ps C.H C.Jsp C.Kout (fun x => y.k t * dU x) (fun x => y.k t * dV x) ≤
+        NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ * Ps ^ 2 * Δs * |s - t| := by
+      have hsm := prepFnNorm_smul_le (a := as) (H := C.H) (c := y.k t) hPs0.le (hcut_nn s hs).2 hd_fin
+      have h1 : N34.eval as * |Real.log (y.β t) - Real.log (y.β s)| * Ps ^ 2 ≤
+          N34.eval as * (Cnear * (y.state s).speedE ν ρ * |s - t|) * Ps ^ 2 :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hlog_le (N34.eval_nonneg has0.le)) (sq_nonneg Ps)
+      have hc2' : prepFnNorm as Ps C.H C.Jsp C.Kout dU dV ≤
+          N34.eval as * (Cnear * (y.state s).speedE ν ρ * |s - t|) * Ps ^ 2 := by
+        rw [hd_eqU, hd_eqV]; exact hc2_prep.trans h1
+      have h2 := mul_le_mul (hk_near t ht1 ht.2) hc2' (prepFnNorm_nonneg hPs0.le (hcut_nn s hs).2 _ _)
+        (mul_nonneg (NK_near.eval_nonneg has0.le) hΔs0.le)
+      exact (hsm.trans h2).trans_eq (by ring)
+    have hsrc_eqU : (fun x => ((y.k t * (2 * at' * refFaU ν (y.β t) x + 2 * μt * refF0U ν (y.β t) x -
+        2 * as * refFaU ν (y.β s) x - 2 * μs * refF0U ν (y.β s) x) : ℝ) : ℂ)) = fun x => ((y.k t * dU x : ℝ) : ℂ) := by
+      funext x; rw [hd_eqU]
+    have hsrc_eqV : (fun x => ((y.k t * (2 * at' * refFaV ν (y.β t) x - 2 * as * refFaV ν (y.β s) x) : ℝ) : ℂ)) =
+        fun x => ((y.k t * dV x : ℝ) : ℂ) := rfl
+    let src_t : H2Space as := (R10.toLpOU as (fun x => ((y.k t * dU x : ℝ) : ℂ)), R10.toLpOU as (fun x => ((y.k t * dV x : ℝ) : ℂ)))
+    have hop_t := hk_op (s - t) src_t (fun x => y.k t * dU x) (fun x => y.k t * dV x) hU_m hV_m hkd_fin
+      (by dsimp only [src_t]; rw [R10.toLpOU_eq_of_memLp hmemU]; exact hmemU.coeFn_toLp)
+      (by dsimp only [src_t]; rw [R10.toLpOU_eq_of_memLp hmemV]; exact hmemV.coeFn_toLp)
+    have hexp1 : 1 ≤ Real.exp (σop * as * |s - t|) := Real.one_le_exp (by positivity)
+    have hJ8 := (hJ_s t ht1).2.2.1 ht.2
+    have hfC2_t : fC2 t = ((Js / y.factorJ ν ρ s₀ t : ℝ) : ℂ) • Ss.splitKernel (s - t) (src_t, 0) := by
+      dsimp only [fC2, rawRowKernel, src_t]; rw [hsrc_eqU, hsrc_eqV]
+    rw [hfC2_t, Prod.smul_fst, norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hJ_s t ht1).1]
+    have h1 := mul_le_mul hJ8 (hop_t.2.trans (mul_le_mul_of_nonneg_left hprep_kd (hk_nn (s - t)).2))
+      (norm_nonneg _) (by norm_num)
+    have h2 := le_mul_of_one_le_right (show 0 ≤ 8 * NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ *
+        Ps ^ 2 * Δs * |s - t| * kX (s - t) by
+      have := NK_near.eval_nonneg has0.le; have := N34.eval_nonneg has0.le; have := (hH1 s hs).2.2.1; have := (hk_nn (s - t)).2; positivity) hexp1
+    linarith only [h1, h2]
+  have hk1_X : Integrable (fun τ => |τ| * Real.exp (σop * as * |τ|) * kX τ) := by simpa [pow_one] using (hk_mom 1).2.1
+  have hnear_X_le : (∫ t in nearSet, ‖(fC2 t).1‖) ≤ Nnear_tot.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have hdom_int : IntegrableOn (fun t => (8 * NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ * Ps ^ 2 * Δs) *
+        (|s - t| * Real.exp (σop * as * |s - t|) * kX (s - t))) nearSet :=
+      ((hk1_X.comp_sub_left s).integrableOn (s := nearSet)).const_mul _
+    have h1 := integral_mono_ae (hfC2_X_int.mono_set inter_subset_left) hdom_int hnear_pt
+    rw [integral_const_mul] at h1
+    have h2 : (∫ t in nearSet, |s - t| * Real.exp (σop * as * |s - t|) * kX (s - t)) ≤
+        (NqOp 1).eval as / (√Ps * as) := by
+      have hle1 := setIntegral_le_integral (hk1_X.comp_sub_left s) (Eventually.of_forall fun t => by have := (hk_nn (s - t)).2; positivity) (s := nearSet)
+      rw [MeasureTheory.integral_sub_left_eq_self (f := fun τ => |τ| * Real.exp (σop * as * |τ|) * kX τ) volume s] at hle1
+      have hm1 := (hk_mom 1).2.2.2; simp only [pow_one] at hm1
+      exact hle1.trans hm1
+    have hcoeff_nn : 0 ≤ 8 * NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ * Ps ^ 2 * Δs := by
+      have := NK_near.eval_nonneg has0.le; have := N34.eval_nonneg has0.le; have := (hH1 s hs).2.2.1; positivity
+    have h3 := h1.trans (mul_le_mul_of_nonneg_left h2 hcoeff_nn)
+    have hP_rat : Ps ^ 2 / √Ps = Ps ^ (3 / 2 : ℝ) := by
+      rw [Real.sqrt_eq_rpow, show Ps ^ 2 = Ps ^ (2 : ℝ) by norm_cast, ← Real.rpow_sub hPs0]; norm_num
+    have heP32_div : (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs / as ≤
+        2 * Ng.eval as * (M₀.coeff 0)⁻¹ * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+      rw [div_le_iff₀ has0]
+      have hdom := hsh_s.2.2.2.2.2.2.2.2.2.2.2.2
+      linarith only [hdom]
+    have hrew : (8 * NK_near.eval as * N34.eval as * Cnear * (y.state s).speedE ν ρ * Ps ^ 2 * Δs) * ((NqOp 1).eval as / (√Ps * as)) =
+        (8 * Cnear * NK_near.eval as * N34.eval as * (NqOp 1).eval as) * ((y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs / as) := by
+      rw [← hP_rat]; field_simp [(Real.sqrt_pos.mpr hPs0).ne', has0.ne']
+    rw [hrew] at h3
+    have h4 := mul_le_mul_of_nonneg_left heP32_div (show 0 ≤ 8 * Cnear * NK_near.eval as * N34.eval as * (NqOp 1).eval as by
+      have := NK_near.eval_nonneg has0.le; have := N34.eval_nonneg has0.le; have := (NqOp 1).eval_nonneg has0.le; positivity)
+    have hNn_eq : Nnear_tot.eval as = 16 * Cnear * (M₀.coeff 0)⁻¹ * (Ng.eval as * (NK_near.eval as * N34.eval as)) * (NqOp 1).eval as := by
+      dsimp only [Nnear_tot]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+    rw [hNn_eq]; linarith only [h3, h4]
+  have hP4_le : Ps ^ (-4 : ℝ) ≤ (M₀.coeff 0)⁻¹ * Ps ^ (-(1 / 2 : ℝ)) * calS := hsh_s.2.2.2.2.2.2.2.2.2.2.1
+  have hfar_t_le : (∫ t in farSet, ‖(f_t t).1‖) ≤ Nfar_t.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have h1 := hpr_t.2.2.2
+    have hexp_le : Real.exp (1 * as) ≤ NrpP2.eval as * Ps ^ 2 := by
+      have h' := (hrpP2 (y.β s) ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge s hs)))))).2.2.2
+      rw [show Ps ^ (2 : ℝ) = Ps ^ 2 by norm_cast, show (2 / 2 : ℝ) = 1 by norm_num] at h'; exact h'
+    have h2 : Nout.eval as * Real.exp (1 * as) / Ps ^ (6 : ℝ) ≤ Nout.eval as * NrpP2.eval as * Ps ^ (-4 : ℝ) := by
+      have hA := div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hexp_le (Nout.eval_nonneg has0.le))
+        (Real.rpow_nonneg hPs0.le (6 : ℝ))
+      refine hA.trans_eq ?_
+      have hpow : Ps ^ 2 / Ps ^ (6 : ℝ) = Ps ^ (-4 : ℝ) := by
+        rw [show Ps ^ 2 = Ps ^ (2 : ℝ) by norm_cast, ← Real.rpow_sub hPs0]; norm_num
+      rw [← hpow]; ring
+    have hNt_eq : Nfar_t.eval as = Nout.eval as * NrpP2.eval as * (M₀.coeff 0)⁻¹ := by
+      dsimp only [Nfar_t]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+    have h3 : Nout.eval as * NrpP2.eval as * Ps ^ (-4 : ℝ) ≤ Nfar_t.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+      rw [hNt_eq]
+      have hA := mul_le_mul_of_nonneg_left hP4_le (mul_nonneg (Nout.eval_nonneg has0.le) (NrpP2.eval_nonneg has0.le))
+      linarith only [hA]
+    exact h1.trans (h2.trans h3)
+  have hfar_s_X_le : (∫ t in farSet, ‖(f_s t).1‖) ≤ Nfar_s.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have hpt : ∀ᵐ t ∂(volume.restrict farSet),
+        ‖(f_s t).1‖ ≤ (CK * C_J * Ps ^ (-6 : ℝ) * (N_s.eval as * Ps ^ 2)) *
+          (Real.exp (σop * as * |s - t|) * kX (s - t)) := by
+      filter_upwards [ae_restrict_mem hfar_m] with t ht
+      rw [Prod.smul_fst, norm_smul, Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_pos (hJ_s t (hsub ht.1)).1]
+      have h1 := mul_le_mul (hk_far_sc t (hsub ht.1) ht.2) (hvs_op (s - t)).2 (norm_nonneg _) (by positivity)
+      linarith only [h1]
+    have hdom_int : IntegrableOn (fun t => (CK * C_J * Ps ^ (-6 : ℝ) * (N_s.eval as * Ps ^ 2)) *
+        (Real.exp (σop * as * |s - t|) * kX (s - t))) farSet :=
+      ((hk0_X.comp_sub_left s).integrableOn (s := farSet)).const_mul _
+    have h1 := integral_mono_ae (hfs_X_int.mono_set (inter_subset_left.trans hsub)) hdom_int hpt
+    rw [integral_const_mul] at h1
+    have h2 : (∫ t in farSet, Real.exp (σop * as * |s - t|) * kX (s - t)) ≤ (NqOp 0).eval as / √Ps := by
+      have hle1 := setIntegral_le_integral (hk0_X.comp_sub_left s) (Eventually.of_forall fun t => by have := (hk_nn (s - t)).2; positivity) (s := farSet)
+      rw [MeasureTheory.integral_sub_left_eq_self (f := fun τ => Real.exp (σop * as * |τ|) * kX τ) volume s] at hle1
+      have hm0 := (hk_mom 0).2.2.2; simp only [pow_zero, one_mul, mul_one] at hm0; exact hle1.trans hm0
+    have h3 := h1.trans (mul_le_mul_of_nonneg_left h2 (by have := N_s.eval_nonneg has0.le; positivity))
+    have hP_comb : Ps ^ (-6 : ℝ) * Ps ^ 2 * (√Ps)⁻¹ ≤ Ps ^ (-4 : ℝ) := by
+      have h1' : Ps ^ (-6 : ℝ) * Ps ^ 2 = Ps ^ (-4 : ℝ) := by
+        rw [show Ps ^ 2 = Ps ^ (2 : ℝ) by norm_cast, ← Real.rpow_add hPs0]; norm_num
+      rw [h1']; exact mul_le_of_le_one_right (Real.rpow_nonneg hPs0.le _) (inv_le_one_of_one_le₀ (Real.one_le_sqrt.mpr hPs1))
+    have hNs_eq : Nfar_s.eval as = CK * C_J * (M₀.coeff 0)⁻¹ * (N_s.eval as * (NqOp 0).eval as) := by
+      dsimp only [Nfar_s]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+    rw [hNs_eq]
+    have h4 : CK * C_J * Ps ^ (-6 : ℝ) * (N_s.eval as * Ps ^ 2) * ((NqOp 0).eval as / √Ps) ≤
+        CK * C_J * (N_s.eval as * (NqOp 0).eval as) * Ps ^ (-4 : ℝ) := by
+      rw [div_eq_mul_inv]
+      have hA := mul_le_mul_of_nonneg_left hP_comb (show 0 ≤ CK * C_J * (N_s.eval as * (NqOp 0).eval as) by
+        have := N_s.eval_nonneg has0.le; have := (NqOp 0).eval_nonneg has0.le; positivity)
+      linarith only [hA]
+    have h5 := mul_le_mul_of_nonneg_left hP4_le (show 0 ≤ CK * C_J * (N_s.eval as * (NqOp 0).eval as) by
+      have := N_s.eval_nonneg has0.le; have := (NqOp 0).eval_nonneg has0.le; positivity)
+    linarith only [h3, h4, h5]
+  refine ⟨hfC2_int, hfC2_X_int, ?_⟩
+  have hfar_sub : farSet ⊆ Icc s₀ s := inter_subset_left
+  have hsp_int : (∫ t in Icc s₀ s, ‖(fC2 t).1‖) =
+      (∫ t in nearSet, ‖(fC2 t).1‖) + (∫ t in farSet, ‖(fC2 t).1‖) := by
+    rw [hunion]; exact setIntegral_union hdisj hfar_m (hfC2_X_int.mono_set inter_subset_left) (hfC2_X_int.mono_set hfar_sub)
+  have hfar_X : (∫ t in farSet, ‖(fC2 t).1‖) ≤ (Nfar_t.eval as + Nfar_s.eval as) * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have h1 := integral_mono_ae (hfC2_X_int.mono_set hfar_sub)
+      ((hpr_t.2.1.mono_set hfar_sub).add (hfs_X_int.mono_set (hfar_sub.trans hsub)))
+      (ae_restrict_of_ae_restrict_of_subset hfar_sub htri_X_ae)
+    have h2 : (∫ t in farSet, ‖(f_t t).1‖ + ‖(f_s t).1‖) =
+        (∫ t in farSet, ‖(f_t t).1‖) + (∫ t in farSet, ‖(f_s t).1‖) :=
+      integral_add (hpr_t.2.1.mono_set hfar_sub) (hfs_X_int.mono_set (hfar_sub.trans hsub))
+    exact (h1.trans (h2.le.trans (add_le_add hfar_t_le hfar_s_X_le))).trans_eq (by ring)
+  have htot : (∫ t in Icc s₀ s, ‖(fC2 t).1‖) ≤ Nfin.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have hNfin_eq : Nfin.eval as = Nnear_tot.eval as + (Nfar_t.eval as + Nfar_s.eval as) := by
+      dsimp only [Nfin]; simp only [PosPoly.eval_add]
+    have h1 := hsp_int.le.trans (add_le_add hnear_X_le hfar_X)
+    rw [hNfin_eq]; linarith only [h1]
+  have hsc_half := sharpCore_ge_P_neg_half (M₀ := M₀) (H' := H') (ys := y.state s)
+    has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hFs.2.2.2.2.2.2.2.1.le
+  have hsc_nn := (sharpCore_terms_nonneg (M₀ := M₀) (H' := H') (ys := y.state s)
+    has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hFs.2.2.2.2.2.2.2.1.le).2.2.2.2.2.2
+  have hfr1 := (sharpFrakC_bounds sp has0.le).1
+  have hA := mul_le_mul_of_nonneg_left hsc_half (Nfin.eval_nonneg has0.le)
+  have hB := le_mul_of_one_le_right (mul_nonneg (Nfin.eval_nonneg has0.le) hsc_nn) hfr1
+  exact htot.trans (mul_le_mul_of_nonneg_right (hA.trans hB) hcalS0.le)
+
+/-! ### 3. Sharp `X²` Row C3 (`((𝓛_s + a_s) Π_s [R̄_t - k̄_t (F_t - F_s)])`) -/
+
+set_option maxHeartbeats 1600000 in
+theorem sharpX_row_C3 {ν : ℝ} {wPin : ℝ → ℝ} {βmin : ℝ}
+    (PF : ProfileFamily ν wPin βmin) {ρ : ℕ} (C : CutsData) {χ : ℝ → ℝ}
+    (hcols : filteredprepv6_columns_statement' PF C)
+    (hraw : filteredprepv6_rawreserve_statement' PF ρ C χ)
+    (hcr : Need.central_row_bounds PF)
+    (hP34 : Need.interior_parts34 PF C)
+    (hν1 : 2 / 3 < ν) (hν2 : ν < 1) (hρ : 2 ≤ ρ) (hpν : pExp ρ < ν⁻¹) (hχ : IsPhysCutoff C.R χ)
+    (M₀ Ng Nδ Nn : PosPoly) (Cstar S0 Ccap H' : ℝ) (sp : SharpTubeParams)
+    (hCstar : 0 < Cstar) (hS0 : 4 ≤ S0) (hCcap : 0 < Ccap) (_hH' : 2 ≤ H') :
+    ∃ (N : PosPoly) (βstar : ℝ), βmin ≤ βstar ∧
+      ∀ (F₀ T₀ : ℝ → ℝ) (F T : ℝ → ℝ → ℝ) (τmax : ℝ) (y : ChartTraj) (s₀ s₁ : ℝ),
+        ChartCtx ν ρ F₀ T₀ τmax F T y s₀ s₁ →
+        ContDiff ℝ 1 F₀ → ContDiff ℝ 1 T₀ →
+        βstar ≤ y.β s₀ →
+        ChartGaugeH1' ν ρ C.Kminus C.Kplus M₀ Ng y s₀ s₁ →
+        RegionalHypH2 ν ρ C χ M₀ Nδ Nn Cstar S0 Ccap F T y s₀ s₁ →
+        ExactGaugeH3On PF ρ χ F T y (Icc s₀ s₁) s₀ s₁ →
+        SharpTube' PF ρ C χ M₀ sp F T y s₀ s₁ →
+        ∀ s ∈ Icc s₀ s₁, ∀ hβs : βmin ≤ y.β s,
+          let ys := y.state s
+          let as := ys.a ν
+          let Ps := ys.P ν
+          let Δs := deltaScale M₀ ρ as (y.β s)
+          let calS := ambientS Ps Δs
+          let Ss := PF.five (y.β s) hβs
+          let fC3 := rawRowKernel PF ρ y s₀ s hβs
+            (fun t x => if ht : βmin ≤ y.β t then
+              ∑ i ∈ centralModes, (Ss.eig i + as) *
+                Ss.psiFn i
+                  (fun z => (y.state t).remRu PF ρ χ F T ht z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+                  (fun z => (y.state t).remRv PF ρ χ F T ht z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+                Ss.phiU i x else 0)
+            (fun t x => if ht : βmin ≤ y.β t then
+              ∑ i ∈ centralModes, (Ss.eig i + as) *
+                Ss.psiFn i
+                  (fun z => (y.state t).remRu PF ρ χ F T ht z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+                  (fun z => (y.state t).remRv PF ρ χ F T ht z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+                Ss.phiV i x else 0)
+          IntegrableOn fC3 (Icc s₀ s) ∧
+          IntegrableOn (fun t => ‖(fC3 t).1‖) (Icc s₀ s) ∧
+          (∫ t in Icc s₀ s, ‖(fC3 t).1‖) ≤ N.eval as * sharpCore ν ρ M₀ H' ys * sp.frakC as * calS := by
+  have hν : ν ∈ Icc (1 / 2 : ℝ) 1 := ⟨by linarith only [hν1], hν2.le⟩
+  let tp := sharpTubeToCoarseParams sp
+  obtain ⟨βct, _, _, hct⟩ := sharpTube_to_coarseTube PF C χ hρ hpν M₀ Ng sp
+  have hcols' := hcols; obtain ⟨Ncol, βcol, _, hcol⟩ := hcols'
+  have hcr' := hcr; obtain ⟨Ncr, βcr, hβcr_min, hcr_bd⟩ := hcr'
+  have hP34' := hP34; obtain ⟨N34, _, β34, _, _, _, _, _, h34_c2, _, h34_gauss, h34_meas⟩ := hP34'
+  obtain ⟨βreg, _, _, hreg⟩ := interior_regularity_and_meas PF C hχ hP34 hcols hraw M₀ Ng Nδ Nn Cstar S0 Ccap tp hCstar hS0 hCcap
+  obtain ⟨_, βsc, _, _, hsc⟩ := interior_scale_dominance PF.hν1 PF.hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨_, βsh, _, _, hsh⟩ := sharp_scale_dominance hν1 hν2 hρ hpν C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨Cnear, _, βsp0, hCnear1, _, _, hsp0⟩ := chart_speed_two_sided_of_gauge (ρ := ρ) PF.hν1 PF.hν2 C.hKminus_pos C.hKmp M₀ Ng
+  obtain ⟨βexp, _, hexp_cmp⟩ := exp_a_comparable_beta_P_mu PF.hν1 PF.hν2
+  obtain ⟨βF, _, hF⟩ := refA_facts_eventually
+  let polySum : PosPoly → ℝ := fun P => (∑ j ∈ Finset.range (P.deg + 1), P.coeff j) + 1
+  have hps_pos : ∀ P : PosPoly, 0 < polySum P := fun P => by
+    have hnn : 0 ≤ ∑ j ∈ Finset.range (P.deg + 1), P.coeff j := Finset.sum_nonneg fun j _ => P.nonneg j
+    dsimp only [polySum]; linarith only [hnn]
+  have hps_bd : ∀ (P : PosPoly) {a M : ℝ}, 0 ≤ a → a ≤ M → P.eval a ≤ polySum P * (1 + M) ^ P.deg := fun P {a M} ha haM => by
+    have h1 : P.eval a ≤ (∑ j ∈ Finset.range (P.deg + 1), P.coeff j) * (1 + M) ^ P.deg := by
+      unfold PosPoly.eval; rw [Finset.sum_mul]
+      refine Finset.sum_le_sum fun j hj => ?_
+      have hjd : j ≤ P.deg := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      have hpow : a ^ j ≤ (1 + M) ^ P.deg :=
+        (pow_le_pow_left₀ ha (by linarith only [haM]) j).trans (pow_le_pow_right₀ (by linarith only [ha, haM]) hjd)
+      exact mul_le_mul_of_nonneg_left hpow (P.nonneg j)
+    have hle : ∑ j ∈ Finset.range (P.deg + 1), P.coeff j ≤ polySum P := by dsimp only [polySum]; linarith
+    exact h1.trans (mul_le_mul_of_nonneg_right hle (pow_nonneg (by linarith only [ha, haM]) _))
+  let Cgw : ℝ := √(∫ x in Ioi (0 : ℝ), (1 + x) ^ ((4 : ℕ) : ℝ) * gw 1 x) + 1
+  have hCgw_pos : 0 < Cgw := by dsimp only [Cgw]; positivity
+  let d_eig : ℕ := max Ncr.deg 1
+  let d_env : ℕ := max tp.CP.deg (tp.K.deg + Ncol.deg)
+  let d_C3 : ℕ := d_eig + Ncr.deg + d_env + 2
+  let Cglob : ℝ := (polySum Ncr + 1) * polySum Ncr * Cgw *
+    (polySum tp.CP + 2 * polySum tp.K * polySum Ncol) * (2 * Real.exp 7)
+  have hCglob_pos : 0 < Cglob := by
+    have := hps_pos Ncr; have := hps_pos tp.CP; have := hps_pos tp.K; have := hps_pos Ncol; positivity
+  obtain ⟨Nimp_out, βimp, _, himp⟩ := central_impulse_path_bound PF C hP34 hρ hpν M₀ Ng 1 d_C3 1 6 zero_le_one (by norm_num)
+  let N_near1 : PosPoly := (PosPoly.const (Cnear ^ 3 * (2 : ℝ) ^ (max tp.Xstar.deg tp.CP.deg)) (by positivity)).mul
+    (N34.mul (tp.Xstar.add tp.CP))
+  let N_near2 : PosPoly := (PosPoly.const (Cnear ^ 2 * (2 : ℝ) ^ tp.K.deg) (by positivity)).mul
+    ((tp.K.mul Ncr).mul N34)
+  let N_near : PosPoly := (Ncr.add posOneAdd).mul (N_near1.add N_near2)
+  let N_mode : PosPoly := ((PosPoly.const (2 * (M₀.coeff 0)⁻¹) (by have := M₀.pos_zero; positivity)).mul (Ng.mul N_near)).add
+    (PosPoly.const (Cglob * (M₀.coeff 0)⁻¹) (by have := M₀.pos_zero; positivity))
+  let Nfin : PosPoly := (PosPoly.const 2 two_pos).mul (Nimp_out.mul N_mode)
+  let βstar : ℝ := max (max (max (max βct βcol) (max βcr β34)) (max (max βreg βsc) (max βsh βsp0)))
+    (max (max βexp βF) (max βimp 16))
+  have hβstar_min : βmin ≤ βstar :=
+    hβcr_min.trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans (le_max_left _ _))))
+  refine ⟨Nfin, βstar, hβstar_min, fun F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀ hβ₀ hH1 hH2 hH3 hST s hs hβs => ?_⟩
+  have hβ_ge : ∀ t ∈ Icc s₀ s₁, βstar ≤ y.β t := fun t ht =>
+    hβ₀.trans (chartPathCtx_beta_ge_init hctx.toChartPathCtx hH1 ht)
+  have hβ_min : ∀ t ∈ Icc s₀ s₁, βmin ≤ y.β t := fun t ht => hβstar_min.trans (hβ_ge t ht)
+  have hTube : CoarseTube' PF ρ C χ M₀ tp F T y s₀ s₁ :=
+    hct y F T s₀ s₁ hctx.toChartPathCtx
+      ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 hST
+  let as := refA ν (y.β s); let Ps := refP ν (y.β s)
+  let Δs := deltaScale M₀ ρ as (y.β s); let calS := ambientS Ps Δs
+  let Js := y.factorJ ν ρ s₀ s; let Ss := PF.five (y.β s) hβs
+  have hFs := hF (y.β s) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge s hs)))) ν hν
+  have has50 : 50000 ≤ as := hFs.1
+  have has1 : 1 ≤ as := by linarith only [has50]
+  have has0 : 0 < as := by linarith only [has50]
+  have hPs8 : 10 ^ 8 ≤ Ps := hFs.2.2.2.1
+  have hPs1 : 1 ≤ Ps := by linarith only [hPs8]
+  have hPs0 : 0 < Ps := by linarith only [hPs8]
+  have hβs0 : 0 < y.β s := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge s hs)))]
+  have hΔs0 : 0 < Δs := mul_pos (PosPoly.eval_pos M₀ has0.le) (Real.rpow_pos_of_pos hβs0 _)
+  have hsh_s := hsh y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1 s hs
+  have hcalS0 : 0 < calS := hsh_s.1
+  have hreg_all := hreg F₀ T₀ F T τmax y s₀ s₁ hctx hF₀ hT₀
+    (fun t ht => (le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+    hH1 hH2 hH3 hTube
+  have hsc_all := hsc y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1
+  have hsp0_all := hsp0 y s₀ s₁ hctx.toChartPathCtx
+    ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans hβ₀)))) hH1
+  have hcr_s := (hcr_bd (y.β s) hβs ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))).1
+  have hcol_s := (hcol (y.β s) hβs ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))).2.1
+  let Gu : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then if ht : βmin ≤ y.β t then
+      (y.state t).remRu PF ρ χ F T ht x - y.k t * (refFaU ν (y.β t) x - refFaU ν (y.β s) x) else 0 else 0
+  let Gv : ℝ → ℝ → ℝ := fun t x =>
+    if t ∈ Icc s₀ s₁ then if ht : βmin ≤ y.β t then
+      (y.state t).remRv PF ρ χ F T ht x - y.k t * (refFaV ν (y.β t) x - refFaV ν (y.β s) x) else 0 else 0
+  have hFaUs_m : Measurable (refFaU ν (y.β s)) := by
+    have heq : (fun x => if s ∈ Icc s₀ s₁ then refFaU ν (y.β s) x else 0) = refFaU ν (y.β s) := by funext x; rw [ite_eq_left hs]
+    exact heq ▸ (hreg_all.hm_FaU.comp (measurable_const.prodMk measurable_id))
+  have hFaVs_m : Measurable (refFaV ν (y.β s)) := by
+    have heq : (fun x => if s ∈ Icc s₀ s₁ then refFaV ν (y.β s) x else 0) = refFaV ν (y.β s) := by funext x; rw [ite_eq_left hs]
+    exact heq ▸ (hreg_all.hm_FaV.comp (measurable_const.prodMk measurable_id))
+  have hGu_m : Measurable (Function.uncurry Gu) := by
+    have heq : Function.uncurry Gu = fun p : ℝ × ℝ =>
+        (if p.1 ∈ Icc s₀ s₁ then if h : βmin ≤ y.β p.1 then (y.state p.1).remRu PF ρ χ F T h p.2 else 0 else 0) -
+        (if p.1 ∈ Icc s₀ s₁ then y.k p.1 else 0) * ((if p.1 ∈ Icc s₀ s₁ then refFaU ν (y.β p.1) p.2 else 0) - refFaU ν (y.β s) p.2) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, Gu, ite_eq_left ht, dite_eq_left (hβ_min t ht)]
+      · simp only [Function.uncurry, Gu, ite_eq_right ht, zero_mul, sub_zero]
+    rw [heq]; exact hreg_all.hm_Ru.sub ((hreg_all.hm_k.comp measurable_fst).mul (hreg_all.hm_FaU.sub (hFaUs_m.comp measurable_snd)))
+  have hGv_m : Measurable (Function.uncurry Gv) := by
+    have heq : Function.uncurry Gv = fun p : ℝ × ℝ =>
+        (if p.1 ∈ Icc s₀ s₁ then if h : βmin ≤ y.β p.1 then (y.state p.1).remRv PF ρ χ F T h p.2 else 0 else 0) -
+        (if p.1 ∈ Icc s₀ s₁ then y.k p.1 else 0) * ((if p.1 ∈ Icc s₀ s₁ then refFaV ν (y.β p.1) p.2 else 0) - refFaV ν (y.β s) p.2) := by
+      ext ⟨t, x⟩; by_cases ht : t ∈ Icc s₀ s₁
+      · simp only [Function.uncurry, Gv, ite_eq_left ht, dite_eq_left (hβ_min t ht)]
+      · simp only [Function.uncurry, Gv, ite_eq_right ht, zero_mul, sub_zero]
+    rw [heq]; exact hreg_all.hm_Rv.sub ((hreg_all.hm_k.comp measurable_fst).mul (hreg_all.hm_FaV.sub (hFaVs_m.comp measurable_snd)))
+  have hG_pt : ∀ t ∈ Icc s₀ s₁, ∀ x ≥ 0,
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t)
+      |Gu t x| + |Gv t x| ≤ (tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps)) * (1 + x) ^ 2 := fun t ht x hx => by
+    have hβt := hβ_min t ht
+    let at' := refA ν (y.β t); let Pt := refP ν (y.β t)
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))) ν hν
+    have hat0 : 0 < at' := by linarith only [hFt.1]
+    have hPt0 : 0 < Pt := by linarith only [hFt.2.2.2.1]
+    have hΔ1 : deltaScale M₀ ρ at' (y.β t) ≤ 1 := (hsc_all t ht).2.2.2.2.1
+    have hT3 := (hTube t ht hβt).2.2.2.1 x hx
+    simp only [state_a_eq, state_P_eq] at hT3
+    have hR_le : |(y.state t).remRu PF ρ χ F T hβt x| + |(y.state t).remRv PF ρ χ F T hβt x| ≤
+        tp.CP.eval at' * Pt * (1 + x) ^ 2 := by
+      have h1 : tp.CP.eval at' * Pt * deltaScale M₀ ρ at' (y.β t) * (1 + x) ^ 2 ≤ tp.CP.eval at' * Pt * (1 + x) ^ 2 :=
+        mul_le_mul_of_nonneg_right (mul_le_of_le_one_right (mul_nonneg (tp.CP.eval_nonneg hat0.le) hPt0.le) hΔ1) (sq_nonneg (1 + x))
+      linarith only [hT3, h1, abs_nonneg ((y.state t).filtWu PF ρ χ F T hβt x), abs_nonneg ((y.state t).filtWv PF ρ χ F T hβt x)]
+    have hk_le : |y.k t| ≤ tp.K.eval at' :=
+      ((hTube t ht hβt).2.2.2.2.1).trans (mul_le_of_le_one_right (tp.K.eval_nonneg hat0.le) hΔ1)
+    have hcol_t := (hcol (y.β t) hβt ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))).2.1 x hx
+    have h1x : 1 + x ≤ (1 + x) ^ 2 := by nlinarith only [hx]
+    have hFdiff : |refFaU ν (y.β t) x - refFaU ν (y.β s) x| + |refFaV ν (y.β t) x - refFaV ν (y.β s) x| ≤
+        (Ncol.eval at' * Pt + Ncol.eval as * Ps) * (1 + x) ^ 2 := by
+      have h1 := abs_sub (refFaU ν (y.β t) x) (refFaU ν (y.β s) x)
+      have h2 := abs_sub (refFaV ν (y.β t) x) (refFaV ν (y.β s) x)
+      have h4 := mul_le_mul_of_nonneg_left h1x (add_nonneg (mul_nonneg (Ncol.eval_nonneg hat0.le) hPt0.le) (mul_nonneg (Ncol.eval_nonneg has0.le) hPs0.le))
+      linarith only [h1, h2, hcol_t, hcol_s x hx, h4]
+    have hGu_le : |Gu t x| ≤ |(y.state t).remRu PF ρ χ F T hβt x| + |y.k t| * |refFaU ν (y.β t) x - refFaU ν (y.β s) x| := by
+      dsimp only [Gu]; rw [ite_eq_left ht, dite_eq_left hβt]
+      have := abs_sub ((y.state t).remRu PF ρ χ F T hβt x) (y.k t * (refFaU ν (y.β t) x - refFaU ν (y.β s) x))
+      rw [abs_mul] at this; exact this
+    have hGv_le : |Gv t x| ≤ |(y.state t).remRv PF ρ χ F T hβt x| + |y.k t| * |refFaV ν (y.β t) x - refFaV ν (y.β s) x| := by
+      dsimp only [Gv]; rw [ite_eq_left ht, dite_eq_left hβt]
+      have := abs_sub ((y.state t).remRv PF ρ χ F T hβt x) (y.k t * (refFaV ν (y.β t) x - refFaV ν (y.β s) x))
+      rw [abs_mul] at this; exact this
+    have hmul := mul_le_mul hk_le hFdiff (add_nonneg (abs_nonneg _) (abs_nonneg _)) (tp.K.eval_nonneg hat0.le)
+    linarith only [hGu_le, hGv_le, hR_le, hmul]
+  have hca_cont : ContinuousOn (fun t => refA ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))) ν hν
+    obtain ⟨_, ha', _, _⟩ := hFt.2.2.2.2.2.2.2.2.2.1
+    exact ha'.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  have hcP_cont : ContinuousOn (fun t => refP ν (y.β t)) (Icc s₀ s₁) := fun t ht => by
+    have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))) ν hν
+    obtain ⟨_, hPd, _⟩ := hFt.2.2.2.2.2.2.2.2.2.2
+    exact hPd.continuousAt.comp_continuousWithinAt (hctx.cont_β t ht)
+  obtain ⟨M_unif, hM_unif⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (((tp.CP.continuous_eval.comp_continuousOn hca_cont).mul hcP_cont).add
+      ((tp.K.continuous_eval.comp_continuousOn hca_cont).mul
+        (((Ncol.continuous_eval.comp_continuousOn hca_cont).mul hcP_cont).add continuousOn_const)))
+  have hsub : Icc s₀ s ⊆ Icc s₀ s₁ := Icc_subset_Icc_right hs.2
+  have hmode_bd : ∀ i ∈ centralModes,
+      let α : ℝ → ℝ := fun t => if t ∈ Icc s₀ s₁ then (Ss.eig i + as) * Ss.psiFn i (Gu t) (Gv t) else 0
+      let fi : ℝ → AugSpace as := fun t =>
+        (((Js / y.factorJ ν ρ s₀ t * α t : ℝ)) : ℂ) • Ss.splitKernel (s - t) ((Ss.phi i : H2Space as), 0)
+      IntegrableOn fi (Icc s₀ s) ∧
+      IntegrableOn (fun t => ‖(fi t).1‖) (Icc s₀ s) ∧
+      (∫ t in Icc s₀ s, ‖(fi t).1‖) ≤ Nimp_out.eval as * N_mode.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    intro i hi
+    let α : ℝ → ℝ := fun t => if t ∈ Icc s₀ s₁ then (Ss.eig i + as) * Ss.psiFn i (Gu t) (Gv t) else 0
+    have hα_m : Measurable α := by
+      have hpsi_m := ((h34_meas.2.2.2.2.2.2.2 i hi).2.2.2.2 s₀ s₁ (fun _ => y.β s) Gu Gv
+        (max 0 M_unif) 2 hctx.s₀_lt_s₁ continuousOn_const
+        (fun _ _ => (le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))
+        hGu_m hGv_m fun t ht x hx => by
+          have h1 := hM_unif t ht; rw [Real.norm_eq_abs] at h1
+          exact (hG_pt t ht x hx).trans (mul_le_mul_of_nonneg_right (((le_abs_self _).trans h1).trans (le_max_right 0 M_unif)) (sq_nonneg (1 + x)))).1
+      have heq : α = fun t => (Ss.eig i + as) *
+          ((Icc s₀ s₁).indicator (fun t => if h : βmin ≤ y.β s then (PF.five (y.β s) h).psiFn i (Gu t) (Gv t) else 0) t) := by
+        ext t; by_cases ht : t ∈ Icc s₀ s₁
+        · simp only [α, ite_eq_left ht, Set.indicator_of_mem ht, dite_eq_left hβs]; rfl
+        · simp only [α, ite_eq_right ht, Set.indicator_of_notMem ht, mul_zero]
+      rw [heq]; exact measurable_const.mul hpsi_m
+    have heig_bd : |Ss.eig i + as| ≤ Ncr.eval as + as := by
+      have h1 := abs_add_le (Ss.eig i) as
+      rw [abs_of_pos has0] at h1
+      have h2 := (hcr_s i hi).2.1.trans (div_le_self (Ncr.eval_nonneg has0.le) hPs1)
+      linarith only [h1, h2]
+    let Anear : ℝ := N_near.eval as * (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs
+    have hAn_nn : 0 ≤ Anear := by
+      have := N_near.eval_nonneg has0.le; have := (hH1 s hs).2.2.1; positivity
+    have hnear_α : ∀ t ∈ Icc s₀ s₁, |refA ν (y.β t) - as| ≤ 1 → |α t| ≤ Anear * |s - t| ^ 1 := fun t ht hnear => by
+      have hβt := hβ_min t ht
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let Δt := deltaScale M₀ ρ at' (y.β t)
+      have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))) ν hν
+      have hat0 : 0 < at' := by linarith only [hFt.1]
+      have hPt0 : 0 < Pt := by linarith only [hFt.2.2.2.1]
+      have hβt0 : 0 < y.β t := by linarith only [(le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))]
+      have hΔt0 : 0 < Δt := mul_pos (PosPoly.eval_pos M₀ hat0.le) (Real.rpow_pos_of_pos hβt0 _)
+      have hnear_sp := hsp0_all.2.2.2.2.1 s hs t ht hnear
+      have hPt_le : Pt ≤ Cnear * Ps := by
+        have h1 := hnear_sp.1; rw [le_div_iff₀ hPt0] at h1
+        have h2 := mul_le_mul_of_nonneg_left h1 (by linarith only [hCnear1] : 0 ≤ Cnear)
+        rw [← mul_assoc, mul_inv_cancel₀ (by linarith only [hCnear1]), one_mul] at h2; linarith only [h2]
+      have hΔt_le : Δt ≤ Cnear * Δs := hnear_sp.2.2.2.1
+      have hlog_le : |Real.log (y.β t) - Real.log (y.β s)| ≤ Cnear * (y.state s).speedE ν ρ * |s - t| := by
+        have := hnear_sp.2.2.2.2; rwa [abs_sub_comm t s] at this
+      have hat_le : at' ≤ as + 1 := by linarith only [(abs_le.mp hnear).2]
+      have hRu_m : Measurable ((y.state t).remRu PF ρ χ F T hβt) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then if h : βmin ≤ y.β t then (y.state t).remRu PF ρ χ F T h x else 0 else 0) =
+            (y.state t).remRu PF ρ χ F T hβt := by funext x; rw [ite_eq_left ht, dite_eq_left hβt]
+        exact heq ▸ (hreg_all.hm_Ru.comp (measurable_const.prodMk measurable_id))
+      have hRv_m : Measurable ((y.state t).remRv PF ρ χ F T hβt) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then if h : βmin ≤ y.β t then (y.state t).remRv PF ρ χ F T h x else 0 else 0) =
+            (y.state t).remRv PF ρ χ F T hβt := by funext x; rw [ite_eq_left ht, dite_eq_left hβt]
+        exact heq ▸ (hreg_all.hm_Rv.comp (measurable_const.prodMk measurable_id))
+      have hFaUt_m : Measurable (refFaU ν (y.β t)) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaU ν (y.β t) x else 0) = refFaU ν (y.β t) := by funext x; rw [ite_eq_left ht]
+        exact heq ▸ (hreg_all.hm_FaU.comp (measurable_const.prodMk measurable_id))
+      have hFaVt_m : Measurable (refFaV ν (y.β t)) := by
+        have heq : (fun x => if t ∈ Icc s₀ s₁ then refFaV ν (y.β t) x else 0) = refFaV ν (y.β t) := by funext x; rw [ite_eq_left ht]
+        exact heq ▸ (hreg_all.hm_FaV.comp (measurable_const.prodMk measurable_id))
+      have hR_pt : ∀ x ≥ 0, |(y.state t).remRu PF ρ χ F T hβt x| + |(y.state t).remRv PF ρ χ F T hβt x| ≤
+          tp.CP.eval at' * Pt * Δt * (1 + x) ^ 2 := fun x hx => by
+        have hT3 := (hTube t ht hβt).2.2.2.1 x hx; simp only [state_a_eq, state_P_eq] at hT3
+        linarith only [hT3, abs_nonneg ((y.state t).filtWu PF ρ χ F T hβt x), abs_nonneg ((y.state t).filtWv PF ρ χ F T hβt x)]
+      have hRu_mem_t := memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt * Δt) hat0 2 hRu_m
+        fun x hx => by linarith only [hR_pt x hx, abs_nonneg ((y.state t).remRv PF ρ χ F T hβt x)]
+      have hRv_mem_t := memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt * Δt) hat0 2 hRv_m
+        fun x hx => by linarith only [hR_pt x hx, abs_nonneg ((y.state t).remRu PF ρ χ F T hβt x)]
+      have hRu_mem_s := memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt * Δt) has0 2 hRu_m
+        fun x hx => by linarith only [hR_pt x hx, abs_nonneg ((y.state t).remRv PF ρ χ F T hβt x)]
+      have hRv_mem_s := memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt * Δt) has0 2 hRv_m
+        fun x hx => by linarith only [hR_pt x hx, abs_nonneg ((y.state t).remRu PF ρ χ F T hβt x)]
+      have hcol_t := (hcol (y.β t) hβt ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))).2.1
+      have hFdiff_memU : MemLp (fun x => ((refFaU ν (y.β t) x - refFaU ν (y.β s) x : ℝ) : ℂ)) 2 (ouMeasure as) :=
+        memLp_ouMeasure_of_poly_bound (M := Ncol.eval at' * Pt + Ncol.eval as * Ps) has0 1 (hFaUt_m.sub hFaUs_m) fun x hx => by
+          have h1 := abs_sub (refFaU ν (y.β t) x) (refFaU ν (y.β s) x); rw [pow_one]
+          linarith only [h1, hcol_t x hx, hcol_s x hx, abs_nonneg (refFaV ν (y.β t) x), abs_nonneg (refFaV ν (y.β s) x)]
+      have hFdiff_memV : MemLp (fun x => ((refFaV ν (y.β t) x - refFaV ν (y.β s) x : ℝ) : ℂ)) 2 (ouMeasure as) :=
+        memLp_ouMeasure_of_poly_bound (M := Ncol.eval at' * Pt + Ncol.eval as * Ps) has0 1 (hFaVt_m.sub hFaVs_m) fun x hx => by
+          have h1 := abs_sub (refFaV ν (y.β t) x) (refFaV ν (y.β s) x); rw [pow_one]
+          linarith only [h1, hcol_t x hx, hcol_s x hx, abs_nonneg (refFaU ν (y.β t) x), abs_nonneg (refFaU ν (y.β s) x)]
+      have hpsi_sp : Ss.psiFn i (Gu t) (Gv t) =
+          Ss.psiFn i ((y.state t).remRu PF ρ χ F T hβt) ((y.state t).remRv PF ρ χ F T hβt) +
+          (-(y.k t)) * Ss.psiFn i (fun z => refFaU ν (y.β t) z - refFaU ν (y.β s) z)
+            (fun z => refFaV ν (y.β t) z - refFaV ν (y.β s) z) := by
+        have hGu_eq : Gu t = fun z => (y.state t).remRu PF ρ χ F T hβt z + (-(y.k t)) * (refFaU ν (y.β t) z - refFaU ν (y.β s) z) := by
+          funext z; dsimp only [Gu]; rw [ite_eq_left ht, dite_eq_left hβt]; ring
+        have hGv_eq : Gv t = fun z => (y.state t).remRv PF ρ χ F T hβt z + (-(y.k t)) * (refFaV ν (y.β t) z - refFaV ν (y.β s) z) := by
+          funext z; dsimp only [Gv]; rw [ite_eq_left ht, dite_eq_left hβt]; ring
+        rw [hGu_eq, hGv_eq, psiFn_add_of_memLp Ss i hRu_mem_s hRv_mem_s (by
+            have h1 : (fun x => (((-(y.k t)) * (refFaU ν (y.β t) x - refFaU ν (y.β s) x) : ℝ) : ℂ)) =
+                fun x => ((-(y.k t) : ℝ) : ℂ) * ((refFaU ν (y.β t) x - refFaU ν (y.β s) x : ℝ) : ℂ) := by funext x; push_cast; rfl
+            rw [h1]; exact hFdiff_memU.const_mul _) (by
+            have h1 : (fun x => (((-(y.k t)) * (refFaV ν (y.β t) x - refFaV ν (y.β s) x) : ℝ) : ℂ)) =
+                fun x => ((-(y.k t) : ℝ) : ℂ) * ((refFaV ν (y.β t) x - refFaV ν (y.β s) x : ℝ) : ℂ) := by funext x; push_cast; rfl
+            rw [h1]; exact hFdiff_memV.const_mul _),
+          psiFn_smul_of_memLp Ss i (-(y.k t)) hFdiff_memU hFdiff_memV]
+      have hterm1 : |Ss.psiFn i ((y.state t).remRu PF ρ χ F T hβt) ((y.state t).remRv PF ρ χ F T hβt)| ≤
+          N_near1.eval as * (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs * |s - t| := by
+        have hpsi_zero : (PF.five (y.β t) hβt).psiFn i ((y.state t).remRu PF ρ χ F T hβt) ((y.state t).remRv PF ρ χ F T hβt) = 0 := by
+          have hRu_eq : (y.state t).augUu ν ρ χ F = fun x => (y.state t).remRu PF ρ χ F T hβt x +
+              (y.state t).modeQ PF ρ χ F T hβt .weak * (PF.five (y.β t) hβt).phiU .weak x +
+              (y.state t).modeQ PF ρ χ F T hβt .amp * (PF.five (y.β t) hβt).phiU .amp x := by
+            funext x; dsimp only [ChartState.remRu, ChartTraj.state]; ring
+          have hRv_eq : (y.state t).augUv ν ρ χ T = fun x => (y.state t).remRv PF ρ χ F T hβt x +
+              (y.state t).modeQ PF ρ χ F T hβt .weak * (PF.five (y.β t) hβt).phiV .weak x +
+              (y.state t).modeQ PF ρ χ F T hβt .amp * (PF.five (y.β t) hβt).phiV .amp x := by
+            funext x; dsimp only [ChartState.remRv, ChartTraj.state]; ring
+          have hU_mem : MemLp (fun x => ((y.state t).augUu ν ρ χ F x : ℂ)) 2 (ouMeasure at') := by
+            rw [hRu_eq]
+            have h1 : (fun x => ((((y.state t).remRu PF ρ χ F T hβt x +
+                (y.state t).modeQ PF ρ χ F T hβt .weak * (PF.five (y.β t) hβt).phiU .weak x +
+                (y.state t).modeQ PF ρ χ F T hβt .amp * (PF.five (y.β t) hβt).phiU .amp x) : ℝ) : ℂ)) =
+                fun x => ((y.state t).remRu PF ρ χ F T hβt x : ℂ) +
+                  (((y.state t).modeQ PF ρ χ F T hβt .weak : ℝ) : ℂ) * ((PF.five (y.β t) hβt).phiU .weak x : ℂ) +
+                  (((y.state t).modeQ PF ρ χ F T hβt .amp : ℝ) : ℂ) * ((PF.five (y.β t) hβt).phiU .amp x : ℂ) := by funext x; push_cast; ring
+            rw [h1]
+            exact (hRu_mem_t.add ((toLpOU_phi_eq (PF.five (y.β t) hβt) .weak).2.1.const_mul _)).add
+              ((toLpOU_phi_eq (PF.five (y.β t) hβt) .amp).2.1.const_mul _)
+          have hV_mem : MemLp (fun x => ((y.state t).augUv ν ρ χ T x : ℂ)) 2 (ouMeasure at') := by
+            rw [hRv_eq]
+            have h1 : (fun x => ((((y.state t).remRv PF ρ χ F T hβt x +
+                (y.state t).modeQ PF ρ χ F T hβt .weak * (PF.five (y.β t) hβt).phiV .weak x +
+                (y.state t).modeQ PF ρ χ F T hβt .amp * (PF.five (y.β t) hβt).phiV .amp x) : ℝ) : ℂ)) =
+                fun x => ((y.state t).remRv PF ρ χ F T hβt x : ℂ) +
+                  (((y.state t).modeQ PF ρ χ F T hβt .weak : ℝ) : ℂ) * ((PF.five (y.β t) hβt).phiV .weak x : ℂ) +
+                  (((y.state t).modeQ PF ρ χ F T hβt .amp : ℝ) : ℂ) * ((PF.five (y.β t) hβt).phiV .amp x : ℂ) := by funext x; push_cast; ring
+            rw [h1]
+            exact (hRv_mem_t.add ((toLpOU_phi_eq (PF.five (y.β t) hβt) .weak).2.2.const_mul _)).add
+              ((toLpOU_phi_eq (PF.five (y.β t) hβt) .amp).2.2.const_mul _)
+          exact psiFn_remR_eq_zero PF hβt hU_mem hV_mem hi
+        have hT6 : x2Norm at' ((y.state t).remRu PF ρ χ F T hβt) ((y.state t).remRv PF ρ χ F T hβt) ≤
+            tp.Xstar.eval at' * Pt * Δt := (hTube t ht hβt).2.2.2.2.2.2.2
+        have hg := h34_gauss (y.β s) hβs (y.β t) hβt
+          ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))
+          ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+          hnear i hi ((y.state t).remRu PF ρ χ F T hβt) ((y.state t).remRv PF ρ χ F T hβt)
+          (tp.Xstar.eval at' * Pt * Δt) (tp.CP.eval at' * Pt * Δt)
+          (by have := tp.Xstar.eval_nonneg hat0.le; positivity) (by have := tp.CP.eval_nonneg hat0.le; positivity)
+          hRu_mem_t hRv_mem_t hRu_mem_s hRv_mem_s hpsi_zero hT6 hR_pt
+        have hX_le : tp.Xstar.eval at' ≤ (2 : ℝ) ^ max tp.Xstar.deg tp.CP.deg * tp.Xstar.eval as :=
+          ((tp.Xstar.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le tp.Xstar has1)).trans
+            (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (le_max_left _ _)) (tp.Xstar.eval_nonneg has0.le))
+        have hCP_le : tp.CP.eval at' ≤ (2 : ℝ) ^ max tp.Xstar.deg tp.CP.deg * tp.CP.eval as :=
+          ((tp.CP.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le tp.CP has1)).trans
+            (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ one_le_two (le_max_right _ _)) (tp.CP.eval_nonneg has0.le))
+        have hsum_le : tp.Xstar.eval at' * Pt * Δt + tp.CP.eval at' * Pt * Δt ≤
+            Cnear ^ 2 * (2 : ℝ) ^ max tp.Xstar.deg tp.CP.deg * (tp.Xstar.eval as + tp.CP.eval as) * Ps * Δs := by
+          have hPΔ : Pt * Δt ≤ Cnear ^ 2 * (Ps * Δs) := by
+            have := mul_le_mul hPt_le hΔt_le hΔt0.le (by positivity : 0 ≤ Cnear * Ps); linarith only [this]
+          have h1 := mul_le_mul (add_le_add hX_le hCP_le) hPΔ (mul_nonneg hPt0.le hΔt0.le)
+            (by have := tp.Xstar.eval_nonneg has0.le; have := tp.CP.eval_nonneg has0.le; positivity)
+          linarith only [h1]
+        have hPs_le32 : Ps ≤ Ps ^ (3 / 2 : ℝ) := by
+          conv_lhs => rw [← Real.rpow_one Ps]
+          exact Real.rpow_le_rpow_of_exponent_le hPs1 (by norm_num)
+        have hN1_eq : N_near1.eval as = Cnear ^ 3 * (2 : ℝ) ^ max tp.Xstar.deg tp.CP.deg *
+            (N34.eval as * (tp.Xstar.eval as + tp.CP.eval as)) := by
+          dsimp only [N_near1]; simp only [PosPoly.eval_mul, PosPoly.eval_add, PosPoly.eval_const]
+        have h1 := hg.trans (mul_le_mul (mul_le_mul_of_nonneg_left hlog_le (N34.eval_nonneg has0.le)) hsum_le
+          (by have := tp.Xstar.eval_nonneg hat0.le; have := tp.CP.eval_nonneg hat0.le; positivity)
+          (by have := N34.eval_nonneg has0.le; have := (hH1 s hs).2.2.1; positivity))
+        have h2 := mul_le_mul_of_nonneg_left hPs_le32 (show 0 ≤ N_near1.eval as * (y.state s).speedE ν ρ * Δs * |s - t| by
+          have := N_near1.eval_nonneg has0.le; have := (hH1 s hs).2.2.1; positivity)
+        rw [hN1_eq] at h2 ⊢; linarith only [h1, h2]
+      have hterm2 : |(-(y.k t)) * Ss.psiFn i (fun z => refFaU ν (y.β t) z - refFaU ν (y.β s) z)
+          (fun z => refFaV ν (y.β t) z - refFaV ν (y.β s) z)| ≤
+          N_near2.eval as * (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs * |s - t| := by
+        rw [abs_mul, abs_neg]
+        have hk_le : |y.k t| ≤ (2 : ℝ) ^ tp.K.deg * tp.K.eval as * (Cnear * Δs) := by
+          have h1 : |y.k t| ≤ tp.K.eval at' * Δt := (hTube t ht hβt).2.2.2.2.1
+          have h2 : tp.K.eval at' ≤ (2 : ℝ) ^ tp.K.deg * tp.K.eval as :=
+            (tp.K.eval_mono hat0.le hat_le).trans (posPoly_eval_add_one_le tp.K has1)
+          exact h1.trans (mul_le_mul h2 hΔt_le hΔt0.le (by have := tp.K.eval_nonneg has0.le; positivity))
+        have hpsi_F : |Ss.psiFn i (fun z => refFaU ν (y.β t) z - refFaU ν (y.β s) z)
+            (fun z => refFaV ν (y.β t) z - refFaV ν (y.β s) z)| ≤
+            Ncr.eval as * (N34.eval as * (Cnear * (y.state s).speedE ν ρ * |s - t|) * Ps ^ (3 / 2 : ℝ)) := by
+          have h1 := abs_psiFn_le_opNorm_mul_x2Norm Ss i hFdiff_memU hFdiff_memV
+          have hx2 := (h34_c2 (y.β s) (y.β t)
+            ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge s hs)))))
+            ((le_max_right _ _).trans ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_left _ _).trans (hβ_ge t ht)))))
+            hnear).2
+          have h2 := hx2.trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hlog_le (N34.eval_nonneg has0.le)) (Real.rpow_nonneg hPs0.le _))
+          exact h1.trans (mul_le_mul (hcr_s i hi).2.2.1 h2 (x2Norm_nonneg _ _ _) (Ncr.eval_nonneg has0.le))
+        have hN2_eq : N_near2.eval as = Cnear ^ 2 * (2 : ℝ) ^ tp.K.deg * (tp.K.eval as * Ncr.eval as * N34.eval as) := by
+          dsimp only [N_near2]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+        have hmul := mul_le_mul hk_le hpsi_F (abs_nonneg _) (by have := tp.K.eval_nonneg has0.le; positivity)
+        rw [hN2_eq]; linarith only [hmul]
+      dsimp only [α]; rw [ite_eq_left ht, abs_mul, pow_one, hpsi_sp]
+      have htri := (abs_add_le _ _).trans (add_le_add hterm1 hterm2)
+      have heig2 : |Ss.eig i + as| ≤ (Ncr.add posOneAdd).eval as := by
+        rw [PosPoly.eval_add, eval_posOneAdd]; linarith only [heig_bd]
+      have hN_eq : N_near.eval as = (Ncr.add posOneAdd).eval as * (N_near1.eval as + N_near2.eval as) := by
+        dsimp only [N_near]; simp only [PosPoly.eval_mul, PosPoly.eval_add]
+      have hmul := mul_le_mul heig2 htri (abs_nonneg _) ((Ncr.add posOneAdd).eval_nonneg has0.le)
+      dsimp only [Anear]; rw [hN_eq]; linarith only [hmul]
+    have hglob_α : ∀ t ∈ Icc s₀ s₁,
+        let M := max as (refA ν (y.β t))
+        |α t| ≤ Cglob * (1 + M) ^ d_C3 * Real.exp (1 * M) := fun t ht => by
+      let at' := refA ν (y.β t); let Pt := refP ν (y.β t); let M := max as at'
+      have hFt := hF (y.β t) ((le_max_right _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht)))) ν hν
+      have hat0 : 0 < at' := by linarith only [hFt.1]
+      have hM0 : 0 < M := lt_of_lt_of_le has0 (le_max_left as at')
+      have h1M : 1 ≤ 1 + M := by linarith only [hM0]
+      have hGu_tm : Measurable (Gu t) := hGu_m.comp (measurable_const.prodMk measurable_id)
+      have hGv_tm : Measurable (Gv t) := hGv_m.comp (measurable_const.prodMk measurable_id)
+      have hG_memU : MemLp (fun x => (Gu t x : ℂ)) 2 (ouMeasure as) :=
+        memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps)) has0 2 hGu_tm
+          fun x hx => by linarith only [hG_pt t ht x hx, abs_nonneg (Gv t x)]
+      have hG_memV : MemLp (fun x => (Gv t x : ℂ)) 2 (ouMeasure as) :=
+        memLp_ouMeasure_of_poly_bound (M := tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps)) has0 2 hGv_tm
+          fun x hx => by linarith only [hG_pt t ht x hx, abs_nonneg (Gu t x)]
+      have hx2_G : x2Norm as (Gu t) (Gv t) ≤
+          (tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps)) * Cgw := by
+        have hB_nn : 0 ≤ tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps) := by
+          have := tp.CP.eval_nonneg hat0.le; have := tp.K.eval_nonneg hat0.le
+          have := Ncol.eval_nonneg hat0.le; have := Ncol.eval_nonneg has0.le
+          have hPt0 : 0 < Pt := by linarith only [hFt.2.2.2.1]
+          positivity
+        have h1 := x2Norm_le_of_poly_bound has1 hB_nn 2 hGu_tm hGv_tm (hG_pt t ht)
+        have h2 : √(∫ x in Ioi (0 : ℝ), (1 + x) ^ ((2 * 2 : ℕ) : ℝ) * gw 1 x) ≤ Cgw := by
+          dsimp only [Cgw]; norm_num
+        exact h1.trans (mul_le_mul_of_nonneg_left h2 hB_nn)
+      have hPt_exp : Pt ≤ 2 * Real.exp 7 * (1 + M) ^ 2 * Real.exp (1 * M) := by
+        have h1 := (hexp_cmp (y.β t) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge t ht))))).2.2.2.1
+        have h2 : at' ^ 2 ≤ (1 + M) ^ 2 := pow_le_pow_left₀ hat0.le (by linarith only [le_max_right as at']) 2
+        have h3 : Real.exp (at' / 2) ≤ Real.exp (1 * M) := Real.exp_le_exp.mpr (by linarith only [hat0, le_max_right as at'])
+        exact h1.trans (mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) h3 (Real.exp_pos _).le (by positivity))
+      have hPs_exp : Ps ≤ 2 * Real.exp 7 * (1 + M) ^ 2 * Real.exp (1 * M) := by
+        have h1 := (hexp_cmp (y.β s) ((le_max_left _ _).trans ((le_max_left _ _).trans ((le_max_right _ _).trans (hβ_ge s hs))))).2.2.2.1
+        have h2 : as ^ 2 ≤ (1 + M) ^ 2 := pow_le_pow_left₀ has0.le (by linarith only [le_max_left as at']) 2
+        have h3 : Real.exp (as / 2) ≤ Real.exp (1 * M) := Real.exp_le_exp.mpr (by linarith only [has0, le_max_left as at'])
+        exact h1.trans (mul_le_mul (mul_le_mul_of_nonneg_left h2 (by positivity)) h3 (Real.exp_pos _).le (by positivity))
+      have heig_M : |Ss.eig i + as| ≤ (polySum Ncr + 1) * (1 + M) ^ d_eig := by
+        have h1 := hps_bd Ncr has0.le (le_max_left as at')
+        have h2 : (1 + M) ^ Ncr.deg ≤ (1 + M) ^ d_eig := pow_le_pow_right₀ h1M (le_max_left _ _)
+        have h3 : as ≤ (1 + M) ^ d_eig := by
+          refine (by linarith only [le_max_left as at'] : as ≤ 1 + M).trans ?_
+          conv_lhs => rw [← pow_one (1 + M)]
+          exact pow_le_pow_right₀ h1M (le_max_right _ _)
+        have h4 := h1.trans (mul_le_mul_of_nonneg_left h2 (hps_pos Ncr).le)
+        linarith only [heig_bd, h4, h3]
+      have hcr_M : ‖Ss.psi i‖ ≤ polySum Ncr * (1 + M) ^ Ncr.deg :=
+        (hcr_s i hi).2.2.1.trans (hps_bd Ncr has0.le (le_max_left as at'))
+      have hB_M : tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps) ≤
+          (polySum tp.CP + 2 * polySum tp.K * polySum Ncol) * (1 + M) ^ d_env * (2 * Real.exp 7 * (1 + M) ^ 2 * Real.exp (1 * M)) := by
+        have hCP_M : tp.CP.eval at' ≤ polySum tp.CP * (1 + M) ^ d_env :=
+          (hps_bd tp.CP hat0.le (le_max_right as at')).trans (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h1M (le_max_left _ _)) (hps_pos tp.CP).le)
+        have hKN_M : tp.K.eval at' * (Ncol.eval at' + Ncol.eval as) ≤ 2 * polySum tp.K * polySum Ncol * (1 + M) ^ d_env := by
+          have hK := hps_bd tp.K hat0.le (le_max_right as at')
+          have hNt := hps_bd Ncol hat0.le (le_max_right as at')
+          have hNs := hps_bd Ncol has0.le (le_max_left as at')
+          have h1 := mul_le_mul hK (add_le_add hNt hNs) (add_nonneg (Ncol.eval_nonneg hat0.le) (Ncol.eval_nonneg has0.le))
+            (by have := hps_pos tp.K; positivity)
+          have hpow : (1 + M) ^ tp.K.deg * (1 + M) ^ Ncol.deg ≤ (1 + M) ^ d_env := by
+            rw [← pow_add]; exact pow_le_pow_right₀ h1M (le_max_right _ _)
+          have h2 := mul_le_mul_of_nonneg_left hpow (show 0 ≤ 2 * polySum tp.K * polySum Ncol by have := hps_pos tp.K; have := hps_pos Ncol; positivity)
+          linarith only [h1, h2]
+        have h1 : tp.CP.eval at' * Pt + tp.K.eval at' * (Ncol.eval at' * Pt + Ncol.eval as * Ps) ≤
+            (tp.CP.eval at' + tp.K.eval at' * (Ncol.eval at' + Ncol.eval as)) * (2 * Real.exp 7 * (1 + M) ^ 2 * Real.exp (1 * M)) := by
+          have hA := mul_le_mul_of_nonneg_left hPt_exp (tp.CP.eval_nonneg hat0.le)
+          have hB := mul_le_mul_of_nonneg_left hPt_exp (mul_nonneg (tp.K.eval_nonneg hat0.le) (Ncol.eval_nonneg hat0.le))
+          have hC := mul_le_mul_of_nonneg_left hPs_exp (mul_nonneg (tp.K.eval_nonneg hat0.le) (Ncol.eval_nonneg has0.le))
+          linarith only [hA, hB, hC]
+        have h2 := mul_le_mul_of_nonneg_right (add_le_add hCP_M hKN_M) (show 0 ≤ 2 * Real.exp 7 * (1 + M) ^ 2 * Real.exp (1 * M) by positivity)
+        linarith only [h1, h2]
+      dsimp only [α]; rw [ite_eq_left ht, abs_mul]
+      have hpsi_bd := (abs_psiFn_le_opNorm_mul_x2Norm Ss i hG_memU hG_memV).trans
+        (mul_le_mul hcr_M (hx2_G.trans (mul_le_mul_of_nonneg_right hB_M hCgw_pos.le)) (x2Norm_nonneg _ _ _)
+          (by have := hps_pos Ncr; positivity))
+      have hmul := mul_le_mul heig_M hpsi_bd (abs_nonneg _) (by have := hps_pos Ncr; positivity)
+      refine hmul.trans_eq ?_; dsimp only [Cglob, d_C3]; rw [pow_add, pow_add, pow_add]; ring
+    have himp_i := himp y s₀ s₁ s hs hβs i hi α Anear Cglob hctx.toChartPathCtx
+      ((le_max_left _ _).trans ((le_max_right _ _).trans ((le_max_right _ _).trans hβ₀))) hH1 hα_m hAn_nn hCglob_pos.le hnear_α hglob_α
+    refine ⟨himp_i.1.mono_set hsub, himp_i.2.2.1.mono_set hsub, ?_⟩
+    have hmono : (∫ t in Icc s₀ s, ‖((((Js / y.factorJ ν ρ s₀ t * α t : ℝ)) : ℂ) • Ss.splitKernel (s - t) ((Ss.phi i : H2Space as), 0)).1‖) ≤
+        ∫ t in Icc s₀ s₁, ‖((((Js / y.factorJ ν ρ s₀ t * α t : ℝ)) : ℂ) • Ss.splitKernel (s - t) ((Ss.phi i : H2Space as), 0)).1‖ :=
+      setIntegral_mono_set himp_i.2.2.1 (ae_of_all _ fun _ => norm_nonneg _) (ae_of_all _ fun _ ht => hsub ht)
+    have hA1 : Anear / as ^ 1 ≤ 2 * (M₀.coeff 0)⁻¹ * (Ng.eval as * N_near.eval as) * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+      dsimp only [Anear]; rw [pow_one]
+      have heP32_div : (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs / as ≤
+          2 * Ng.eval as * (M₀.coeff 0)⁻¹ * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+        rw [div_le_iff₀ has0]
+        have hdom := hsh_s.2.2.2.2.2.2.2.2.2.2.2.2
+        linarith only [hdom]
+      have hrew : N_near.eval as * (y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs / as =
+          N_near.eval as * ((y.state s).speedE ν ρ * Ps ^ (3 / 2 : ℝ) * Δs / as) := by ring
+      rw [hrew]
+      have h1 := mul_le_mul_of_nonneg_left heP32_div (N_near.eval_nonneg has0.le)
+      linarith only [h1]
+    have hP6_le : Cglob / Ps ^ (6 : ℝ) ≤ Cglob * (M₀.coeff 0)⁻¹ * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+      have hP4 := hsh_s.2.2.2.2.2.2.2.2.2.2.1
+      have h64 : Ps ^ (-6 : ℝ) ≤ Ps ^ (-4 : ℝ) := Real.rpow_le_rpow_of_exponent_le hPs1 (by norm_num)
+      rw [div_eq_mul_inv, ← Real.rpow_neg hPs0.le]
+      have h1 := mul_le_mul_of_nonneg_left (h64.trans hP4) hCglob_pos.le
+      linarith only [h1]
+    have hNmode_eq : N_mode.eval as = 2 * (M₀.coeff 0)⁻¹ * (Ng.eval as * N_near.eval as) + Cglob * (M₀.coeff 0)⁻¹ := by
+      dsimp only [N_mode]; simp only [PosPoly.eval_add, PosPoly.eval_mul, PosPoly.eval_const]
+    have hsum : Anear / as ^ 1 + Cglob / Ps ^ (6 : ℝ) ≤ N_mode.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+      rw [hNmode_eq]; linarith only [hA1, hP6_le]
+    exact hmono.trans (himp_i.2.2.2.2.trans ((mul_le_mul_of_nonneg_left hsum (Nimp_out.eval_nonneg has0.le)).trans_eq (by ring)))
+  have hw_mem : ModeIdx.weak ∈ centralModes := by simp [centralModes]
+  have ha_mem : ModeIdx.amp ∈ centralModes := by simp [centralModes]
+  have hbw := hmode_bd .weak hw_mem
+  have hba := hmode_bd .amp ha_mem
+  let fw : ℝ → AugSpace as := fun t =>
+    (((Js / y.factorJ ν ρ s₀ t * (if t ∈ Icc s₀ s₁ then (Ss.eig .weak + as) * Ss.psiFn .weak (Gu t) (Gv t) else 0) : ℝ)) : ℂ) •
+      Ss.splitKernel (s - t) ((Ss.phi .weak : H2Space as), 0)
+  let fa : ℝ → AugSpace as := fun t =>
+    (((Js / y.factorJ ν ρ s₀ t * (if t ∈ Icc s₀ s₁ then (Ss.eig .amp + as) * Ss.psiFn .amp (Gu t) (Gv t) else 0) : ℝ)) : ℂ) •
+      Ss.splitKernel (s - t) ((Ss.phi .amp : H2Space as), 0)
+  let fC3 := rawRowKernel PF ρ y s₀ s hβs
+    (fun t x => if ht : βmin ≤ y.β t then
+      ∑ i ∈ centralModes, (Ss.eig i + as) *
+        Ss.psiFn i
+          (fun z => (y.state t).remRu PF ρ χ F T ht z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+          (fun z => (y.state t).remRv PF ρ χ F T ht z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+        Ss.phiU i x else 0)
+    (fun t x => if ht : βmin ≤ y.β t then
+      ∑ i ∈ centralModes, (Ss.eig i + as) *
+        Ss.psiFn i
+          (fun z => (y.state t).remRu PF ρ χ F T ht z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+          (fun z => (y.state t).remRv PF ρ χ F T ht z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+        Ss.phiV i x else 0)
+  have hfC3_eq : ∀ t ∈ Icc s₀ s, fC3 t = fw t + fa t := fun t ht => by
+    have ht1 : t ∈ Icc s₀ s₁ := hsub ht
+    have hβt := hβ_min t ht1
+    let cw : ℝ := (Ss.eig .weak + as) * Ss.psiFn .weak (Gu t) (Gv t)
+    let ca : ℝ := (Ss.eig .amp + as) * Ss.psiFn .amp (Gu t) (Gv t)
+    have hGu_eq : (fun z => (y.state t).remRu PF ρ χ F T hβt z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z)) = Gu t := by
+      funext z; dsimp only [Gu]; rw [ite_eq_left ht1, dite_eq_left hβt]
+    have hGv_eq : (fun z => (y.state t).remRv PF ρ χ F T hβt z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) = Gv t := by
+      funext z; dsimp only [Gv]; rw [ite_eq_left ht1, dite_eq_left hβt]
+    have hphi_w := toLpOU_phi_eq Ss .weak
+    have hphi_a := toLpOU_phi_eq Ss .amp
+    have hU : (fun x => (((if h : βmin ≤ y.β t then
+        ∑ i ∈ centralModes, (Ss.eig i + as) *
+          Ss.psiFn i
+            (fun z => (y.state t).remRu PF ρ χ F T h z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+            (fun z => (y.state t).remRv PF ρ χ F T h z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+          Ss.phiU i x else 0) : ℝ) : ℂ)) =
+        fun x => ((cw : ℝ) : ℂ) * (Ss.phiU .weak x : ℂ) + ((ca : ℝ) : ℂ) * (Ss.phiU .amp x : ℂ) := by
+      funext x; rw [dite_eq_left hβt, hGu_eq, hGv_eq]
+      simp only [centralModes, Finset.sum_insert, Finset.mem_singleton, reduceCtorEq, not_false_eq_true, Finset.sum_singleton]
+      dsimp only [cw, ca]; push_cast; ring
+    have hV : (fun x => (((if h : βmin ≤ y.β t then
+        ∑ i ∈ centralModes, (Ss.eig i + as) *
+          Ss.psiFn i
+            (fun z => (y.state t).remRu PF ρ χ F T h z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+            (fun z => (y.state t).remRv PF ρ χ F T h z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+          Ss.phiV i x else 0) : ℝ) : ℂ)) =
+        fun x => ((cw : ℝ) : ℂ) * (Ss.phiV .weak x : ℂ) + ((ca : ℝ) : ℂ) * (Ss.phiV .amp x : ℂ) := by
+      funext x; rw [dite_eq_left hβt, hGu_eq, hGv_eq]
+      simp only [centralModes, Finset.sum_insert, Finset.mem_singleton, reduceCtorEq, not_false_eq_true, Finset.sum_singleton]
+      dsimp only [cw, ca]; push_cast; ring
+    have hsrc : ((R10.toLpOU as (fun x => (((if h : βmin ≤ y.β t then
+          ∑ i ∈ centralModes, (Ss.eig i + as) *
+            Ss.psiFn i
+              (fun z => (y.state t).remRu PF ρ χ F T h z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+              (fun z => (y.state t).remRv PF ρ χ F T h z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+            Ss.phiU i x else 0) : ℝ) : ℂ)),
+        R10.toLpOU as (fun x => (((if h : βmin ≤ y.β t then
+          ∑ i ∈ centralModes, (Ss.eig i + as) *
+            Ss.psiFn i
+              (fun z => (y.state t).remRu PF ρ χ F T h z - y.k t * (refFaU ν (y.β t) z - refFaU ν (y.β s) z))
+              (fun z => (y.state t).remRv PF ρ χ F T h z - y.k t * (refFaV ν (y.β t) z - refFaV ν (y.β s) z)) *
+            Ss.phiV i x else 0) : ℝ) : ℂ))) : H2Space as) =
+        ((cw : ℝ) : ℂ) • (Ss.phi .weak : H2Space as) + ((ca : ℝ) : ℂ) • (Ss.phi .amp : H2Space as) := by
+      refine Prod.ext ?_ ?_
+      · show R10.toLpOU as _ = ((cw : ℝ) : ℂ) • (Ss.phi .weak : H2Space as).1 + ((ca : ℝ) : ℂ) • (Ss.phi .amp : H2Space as).1
+        rw [hU, toLpOU_add_of_memLp (hphi_w.2.1.const_mul _) (hphi_a.2.1.const_mul _),
+          toLpOU_smul_of_memLp _ hphi_w.2.1, toLpOU_smul_of_memLp _ hphi_a.2.1,
+          show R10.toLpOU as (fun x => (Ss.phiU .weak x : ℂ)) = (Ss.phi .weak : H2Space as).1 from congrArg Prod.fst hphi_w.1,
+          show R10.toLpOU as (fun x => (Ss.phiU .amp x : ℂ)) = (Ss.phi .amp : H2Space as).1 from congrArg Prod.fst hphi_a.1]
+      · show R10.toLpOU as _ = ((cw : ℝ) : ℂ) • (Ss.phi .weak : H2Space as).2 + ((ca : ℝ) : ℂ) • (Ss.phi .amp : H2Space as).2
+        rw [hV, toLpOU_add_of_memLp (hphi_w.2.2.const_mul _) (hphi_a.2.2.const_mul _),
+          toLpOU_smul_of_memLp _ hphi_w.2.2, toLpOU_smul_of_memLp _ hphi_a.2.2,
+          show R10.toLpOU as (fun x => (Ss.phiV .weak x : ℂ)) = (Ss.phi .weak : H2Space as).2 from congrArg Prod.snd hphi_w.1,
+          show R10.toLpOU as (fun x => (Ss.phiV .amp x : ℂ)) = (Ss.phi .amp : H2Space as).2 from congrArg Prod.snd hphi_a.1]
+    have hpair : (((cw : ℝ) : ℂ) • (Ss.phi .weak : H2Space as) + ((ca : ℝ) : ℂ) • (Ss.phi .amp : H2Space as), (0 : ℂ)) =
+        ((cw : ℝ) : ℂ) • ((Ss.phi .weak : H2Space as), (0 : ℂ)) + ((ca : ℝ) : ℂ) • ((Ss.phi .amp : H2Space as), (0 : ℂ)) := by
+      ext <;> simp
+    dsimp only [fC3, rawRowKernel, fw, fa]
+    rw [ite_eq_left ht1, ite_eq_left ht1]
+    change ((Js / y.factorJ ν ρ s₀ t : ℝ) : ℂ) • Ss.splitKernel (s - t) (_, (0 : ℂ)) =
+      (((Js / y.factorJ ν ρ s₀ t * cw : ℝ)) : ℂ) • Ss.splitKernel (s - t) ((Ss.phi .weak : H2Space as), (0 : ℂ)) +
+      (((Js / y.factorJ ν ρ s₀ t * ca : ℝ)) : ℂ) • Ss.splitKernel (s - t) ((Ss.phi .amp : H2Space as), (0 : ℂ))
+    rw [hsrc, hpair, splitKernel_add, splitKernel_smul, splitKernel_smul, smul_add, smul_smul, smul_smul,
+      ← Complex.ofReal_mul, ← Complex.ofReal_mul]
+  have hfC3_int : IntegrableOn fC3 (Icc s₀ s) :=
+    (hbw.1.add hba.1).congr_fun (fun t ht => (hfC3_eq t ht).symm) measurableSet_Icc
+  have hfC3_X_m : AEStronglyMeasurable (fun t => ‖(fC3 t).1‖) (volume.restrict (Icc s₀ s)) :=
+    (continuous_fst.comp_aestronglyMeasurable hfC3_int.aestronglyMeasurable).norm
+  have htri_X : ∀ᵐ t ∂(volume.restrict (Icc s₀ s)), ‖(fC3 t).1‖ ≤ ‖(fw t).1‖ + ‖(fa t).1‖ := by
+    filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+    rw [hfC3_eq t ht]; exact norm_add_le (fw t).1 (fa t).1
+  have hfC3_X_int : IntegrableOn (fun t => ‖(fC3 t).1‖) (Icc s₀ s) :=
+    (hbw.2.1.add hba.2.1).mono' hfC3_X_m (htri_X.mono fun t ht => by rw [Real.norm_of_nonneg (norm_nonneg _)]; exact ht)
+  refine ⟨hfC3_int, hfC3_X_int, ?_⟩
+  have h1 := (integral_mono_ae hfC3_X_int (hbw.2.1.add hba.2.1) htri_X).trans_eq (integral_add hbw.2.1 hba.2.1)
+  have hNfin_eq : Nfin.eval as = 2 * (Nimp_out.eval as * N_mode.eval as) := by
+    dsimp only [Nfin]; simp only [PosPoly.eval_mul, PosPoly.eval_const]
+  have h2 : (∫ t in Icc s₀ s, ‖(fC3 t).1‖) ≤ Nfin.eval as * Ps ^ (-(1 / 2 : ℝ)) * calS := by
+    have hsum := add_le_add hbw.2.2 hba.2.2
+    rw [hNfin_eq]; linarith only [h1, hsum]
+  have hsc_half := sharpCore_ge_P_neg_half (M₀ := M₀) (H' := H') (ys := y.state s)
+    has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hFs.2.2.2.2.2.2.2.1.le
+  have hsc_nn := (sharpCore_terms_nonneg (M₀ := M₀) (H' := H') (ys := y.state s)
+    has0.le hPs0 hβs0 (hH1 s hs).2.2.1 hFs.2.2.2.2.2.2.2.1.le).2.2.2.2.2.2
+  have hfr1 := (sharpFrakC_bounds sp has0.le).1
+  have hA := mul_le_mul_of_nonneg_left hsc_half (Nfin.eval_nonneg has0.le)
+  have hB := le_mul_of_one_le_right (mul_nonneg (Nfin.eval_nonneg has0.le) hsc_nn) hfr1
+  exact h2.trans (mul_le_mul_of_nonneg_right (hA.trans hB) hcalS0.le)
+
+end ThermoBlowup.Dyn.Final.D
